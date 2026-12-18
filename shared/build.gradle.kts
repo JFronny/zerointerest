@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalKotlinGradlePluginApi::class)
-
 import com.android.build.api.withAndroid
 import com.github.benmanes.gradle.versions.updates.DependencyUpdatesTask
 import com.google.devtools.ksp.gradle.KspAATask
@@ -9,7 +7,6 @@ import dev.jfronny.zerointerest.ConvertExchangeRatesTask
 import dev.jfronny.zerointerest.UpgradeToUnstableFilter
 import dev.jfronny.zerointerest.parse
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
-import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.InternalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.targets.jvm.tasks.KotlinJvmRun
@@ -84,13 +81,13 @@ kotlin {
         useEsModules()
     }
 
-    @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
         browser()
         binaries.executable()
         useEsModules()
     }
 
+    @OptIn(ExperimentalKotlinGradlePluginApi::class)
     applyHierarchyTemplate {
         common {
             group("nonJs") {
@@ -155,7 +152,6 @@ kotlin {
             implementation(libs.kotlin.test)
         }
         jvmMain.dependencies {
-            api(compose.desktop.currentOs)
             api(libs.kotlinx.coroutines.swing)
             api(libs.ktor.client.java)
             api(libs.slf4j.over.jpl)

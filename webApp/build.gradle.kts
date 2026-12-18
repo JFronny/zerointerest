@@ -1,7 +1,3 @@
-@file:OptIn(ExperimentalKotlinGradlePluginApi::class)
-
-import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
-import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.tasks.AbstractKotlinCompile
 
 plugins {
@@ -24,7 +20,6 @@ kotlin {
         useEsModules()
     }
 
-    @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
         browser()
         binaries.executable()
@@ -35,9 +30,9 @@ kotlin {
         webMain.dependencies {
             implementation(projects.shared)
             implementation(libs.navigation3.browser)
-            implementation(npm("copy-webpack-plugin", libs.versions.copyWebpackPlugin.get()))
-            implementation(npm("@js-joda/timezone", libs.versions.jsJoda.get()))
-            implementation(npm("sqlite-web-worker", layout.projectDirectory.dir("sqlite-web-worker").asFile))
+            npm("copy-webpack-plugin", libs.versions.copyWebpackPlugin.get())
+            npm("@js-joda/timezone", libs.versions.jsJoda.get())
+            npm("sqlite-web-worker", layout.projectDirectory.dir("sqlite-web-worker").asFile)
         }
     }
 }
