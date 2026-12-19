@@ -49,6 +49,7 @@ import io.ktor.http.Url
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
@@ -103,6 +104,8 @@ fun LoginMethodScreen(
         scope.launch {
             try {
                 actual()
+            } catch (e: CancellationException) {
+                throw e
             } catch (t: Throwable) {
                 state = LoginState.Error(t.message ?: getString(Res.string.login_failed))
                 log.error(t) { "Login action failed" }
