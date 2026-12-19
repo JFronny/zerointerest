@@ -42,6 +42,7 @@ import dev.jfronny.zerointerest.service.Settings
 import dev.jfronny.zerointerest.service.client.MatrixClientService
 import dev.jfronny.zerointerest.shared.generated.resources.*
 import dev.jfronny.zerointerest.ui.component.BackButton
+import dev.jfronny.zerointerest.ui.component.LoadingContent
 import dev.jfronny.zerointerest.ui.theme.AppTheme
 import dev.jfronny.zerointerest.util.buildPersistentList
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -84,7 +85,7 @@ fun LoginMethodScreen(
     val matrixClient = koinInject<MatrixClientService>()
     val settings = koinInject<Settings>()
 
-    var state by remember { mutableStateOf<LoginState>(LoginState.Loading) }
+    var state by remember { mutableStateOf<LoginState>(LoginState.Restoring) }
     var availableLoginMethods by remember { mutableStateOf<ImmutableList<LoginType>>(persistentListOf()) }
     var ssoProviders by remember { mutableStateOf<ImmutableList<LoginType.SSO.IdentityProvider>>(persistentListOf()) }
 
@@ -176,7 +177,6 @@ fun LoginMethodScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun LoginMethodContent(
     onBack: () -> Unit,
@@ -206,6 +206,8 @@ private fun LoginMethodContent(
     // Tab state
     var selectedTabIndex by remember { mutableStateOf(0) }
 
+    if (state is LoginState.Loading || state is LoginState.Restoring) LoadingContent()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -230,86 +232,75 @@ private fun LoginMethodContent(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        when (state) {
-            is LoginState.Restoring, is LoginState.Loading -> {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    LoadingIndicator(Modifier.size(128.dp))
+        // Show error if any
+        AnimatedVisibility(visible = state is LoginState.Error) {
+            Text(
+                text = (state as? LoginState.Error)?.message.orEmpty(),
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp),
+            )
+        }
+
+        if (state is LoginState.Restoring) return@Column
+
+        if (tabs.size > 1) {
+            SecondaryTabRow(
+                selectedTabIndex = selectedTabIndex,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                tabs.forEachIndexed { index, method ->
+                    Tab(
+                        selected = selectedTabIndex == index,
+                        onClick = { selectedTabIndex = index },
+                        text = {
+                            Text(
+                                when (method) {
+                                    LoginMethod.PASSWORD -> stringResource(Res.string.password_login)
+                                    LoginMethod.TOKEN -> stringResource(Res.string.token_login)
+                                    LoginMethod.SSO -> stringResource(Res.string.sso_login)
+                                },
+                            )
+                        },
+                    )
                 }
             }
 
-            else -> {
-                // Show error if any
-                AnimatedVisibility(visible = state is LoginState.Error) {
-                    Text(
-                        text = (state as? LoginState.Error)?.message.orEmpty(),
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 8.dp),
-                    )
-                }
+            Spacer(modifier = Modifier.height(16.dp))
+        }
 
-                if (tabs.size > 1) {
-                    SecondaryTabRow(
-                        selectedTabIndex = selectedTabIndex,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        tabs.forEachIndexed { index, method ->
-                            Tab(
-                                selected = selectedTabIndex == index,
-                                onClick = { selectedTabIndex = index },
-                                text = {
-                                    Text(
-                                        when (method) {
-                                            LoginMethod.PASSWORD -> stringResource(Res.string.password_login)
-                                            LoginMethod.TOKEN -> stringResource(Res.string.token_login)
-                                            LoginMethod.SSO -> stringResource(Res.string.sso_login)
-                                        },
-                                    )
-                                },
-                            )
-                        }
-                    }
+        val currentMethod = tabs.getOrNull(selectedTabIndex) ?: LoginMethod.PASSWORD
 
-                    Spacer(modifier = Modifier.height(16.dp))
-                }
+        when (currentMethod) {
+            LoginMethod.PASSWORD -> {
+                PasswordLoginForm(
+                    username = username,
+                    onUsernameChange = { username = it },
+                    password = password,
+                    onPasswordChange = { password = it },
+                    enabled = state !is LoginState.Loading,
+                    onLogin = { onUsernamePasswordLogin(username, password) },
+                )
+            }
 
-                val currentMethod = tabs.getOrNull(selectedTabIndex) ?: LoginMethod.PASSWORD
+            LoginMethod.TOKEN -> {
+                TokenLoginForm(
+                    token = token,
+                    onTokenChange = { token = it },
+                    enabled = state !is LoginState.Loading,
+                    onLogin = { onTokenLogin(token) },
+                )
+            }
 
-                when (currentMethod) {
-                    LoginMethod.PASSWORD -> {
-                        PasswordLoginForm(
-                            username = username,
-                            onUsernameChange = { username = it },
-                            password = password,
-                            onPasswordChange = { password = it },
-                            enabled = state !is LoginState.Loading,
-                            onLogin = { onUsernamePasswordLogin(username, password) },
-                        )
-                    }
-
-                    LoginMethod.TOKEN -> {
-                        TokenLoginForm(
-                            token = token,
-                            onTokenChange = { token = it },
-                            enabled = state !is LoginState.Loading,
-                            onLogin = { onTokenLogin(token) },
-                        )
-                    }
-
-                    LoginMethod.SSO -> {
-                        SsoLoginForm(
-                            ssoProviders = ssoProviders,
-                            enabled = state !is LoginState.Loading,
-                            onSsoLogin = { providerId ->
-                                onSsoLogin(providerId)
-                            },
-                        )
-                    }
-                }
+            LoginMethod.SSO -> {
+                SsoLoginForm(
+                    ssoProviders = ssoProviders,
+                    enabled = state !is LoginState.Loading,
+                    onSsoLogin = { providerId ->
+                        onSsoLogin(providerId)
+                    },
+                )
             }
         }
     }

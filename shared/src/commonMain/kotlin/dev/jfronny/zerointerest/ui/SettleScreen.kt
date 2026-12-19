@@ -45,6 +45,7 @@ import dev.jfronny.zerointerest.service.client.MatrixZiClient
 import dev.jfronny.zerointerest.shared.generated.resources.*
 import dev.jfronny.zerointerest.ui.component.BackButton
 import dev.jfronny.zerointerest.ui.component.ErrorDialog
+import dev.jfronny.zerointerest.ui.component.LoadingOverlay
 import dev.jfronny.zerointerest.ui.component.PreviewUserUI
 import dev.jfronny.zerointerest.ui.component.SimpleFilledIconButton
 import dev.jfronny.zerointerest.ui.component.TransactionLauncher
@@ -246,11 +247,7 @@ private fun SettleContent(
                 }
             }
 
-            if (launcherState.isRunning) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-            }
+            if (launcherState.isRunning) LoadingOverlay()
         }
     }
 }

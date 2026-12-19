@@ -1,7 +1,6 @@
 package dev.jfronny.zerointerest.ui
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,8 +8,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -25,6 +22,7 @@ import dev.jfronny.zerointerest.koinInjectOrNull
 import dev.jfronny.zerointerest.service.Settings
 import dev.jfronny.zerointerest.service.client.MatrixClientService
 import dev.jfronny.zerointerest.shared.generated.resources.*
+import dev.jfronny.zerointerest.ui.component.LoadingContent
 import dev.jfronny.zerointerest.ui.theme.AppTheme
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.http.Url
@@ -93,12 +91,11 @@ fun LoadingScreen(onSuccess: suspend () -> Unit, onError: suspend () -> Unit) {
         }
     }
 
-    LoadingContent()
+    LoadingScreenContent()
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun LoadingContent() = Scaffold(
+private fun LoadingScreenContent() = Scaffold(
     topBar = {
         TopAppBar(
             title = { Text(stringResource(Res.string.login)) },
@@ -121,23 +118,18 @@ private fun LoadingContent() = Scaffold(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center,
-        ) {
-            LoadingIndicator(Modifier.size(128.dp))
-        }
+        LoadingContent()
     }
 }
 
 @Preview
 @Composable
 private fun LoadingScreenPreview() = AppTheme {
-    LoadingContent()
+    LoadingScreenContent()
 }
 
 @Preview(uiMode = AndroidUiModes.UI_MODE_NIGHT_YES)
 @Composable
 private fun LoadingScreenPreviewDark() = AppTheme {
-    LoadingContent()
+    LoadingScreenContent()
 }

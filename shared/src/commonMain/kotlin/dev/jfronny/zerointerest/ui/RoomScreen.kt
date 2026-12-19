@@ -86,6 +86,7 @@ import dev.jfronny.zerointerest.service.TransactionService
 import dev.jfronny.zerointerest.service.client.MatrixClientService
 import dev.jfronny.zerointerest.shared.generated.resources.*
 import dev.jfronny.zerointerest.ui.component.BackButton
+import dev.jfronny.zerointerest.ui.component.LoadingContent
 import dev.jfronny.zerointerest.ui.component.MonetaryUnitDialog
 import dev.jfronny.zerointerest.ui.component.MoreOptionsButton
 import dev.jfronny.zerointerest.ui.component.PreviewUserUI
@@ -296,12 +297,7 @@ fun RoomScreen(
                 }
 
                 ZiConfigStateEvent.Unknown -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize().padding(padding),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        LoadingIndicator(Modifier.size(128.dp))
-                    }
+                    LoadingContent(Modifier.padding(padding))
                     return@Scaffold
                 }
 
@@ -327,14 +323,7 @@ fun RoomScreen(
                                     }
                                 },
                             )
-                        } ?: run {
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                LoadingIndicator(Modifier.size(128.dp))
-                            }
-                        }
+                        } ?: LoadingContent()
                     }
                     entry<Destination.Room.RoomDestination.Transactions> {
                         val roomConfig = roomConfig as? ZiConfigStateEvent.Acceptable ?: return@entry
@@ -673,7 +662,7 @@ private fun TransactionsTabContent(
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         if (isLoading && transactionEvents.isEmpty()) {
-            LoadingIndicator(modifier = Modifier.align(Alignment.Center))
+            LoadingContent()
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxWidth(),

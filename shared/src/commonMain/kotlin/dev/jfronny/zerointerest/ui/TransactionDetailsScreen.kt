@@ -55,6 +55,7 @@ import dev.jfronny.zerointerest.service.client.MatrixZiClient
 import dev.jfronny.zerointerest.shared.generated.resources.*
 import dev.jfronny.zerointerest.ui.component.BackButton
 import dev.jfronny.zerointerest.ui.component.IconSize
+import dev.jfronny.zerointerest.ui.component.LoadingContent
 import dev.jfronny.zerointerest.ui.component.PreviewUserUI
 import dev.jfronny.zerointerest.ui.component.UnsupportedRoomProtocolContent
 import dev.jfronny.zerointerest.ui.component.UserUI
@@ -130,12 +131,7 @@ fun TransactionDetailsScreen(
                     )
                 },
             ) { padding ->
-                Box(
-                    modifier = Modifier.fillMaxSize().padding(padding),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    LoadingIndicator(Modifier.size(128.dp))
-                }
+                LoadingContent(Modifier.padding(padding))
             }
         }
 
@@ -199,12 +195,7 @@ fun TransactionDetailsContent(
     ) { padding ->
         when (state) {
             TransactionDetailsUiState.Loading -> {
-                Box(
-                    modifier = Modifier.fillMaxSize().padding(padding),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    LoadingIndicator(Modifier.size(128.dp))
-                }
+                LoadingContent(Modifier.padding(padding))
             }
 
             TransactionDetailsUiState.NotFound -> {
