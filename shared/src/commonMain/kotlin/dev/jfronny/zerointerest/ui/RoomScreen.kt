@@ -591,7 +591,7 @@ private fun TransactionsTab(
 
             log.info { "Successfully loaded $emittedCount of $pageSize elements" }
             // Decide if there may be more events to load
-            hasMore = emittedCount > pageSize
+            hasMore = emittedCount >= pageSize
         } catch (e: Exception) {
             // Error while loading a page should stop further paging in this session
             log.error(e) { "Error loading transactions page" }
