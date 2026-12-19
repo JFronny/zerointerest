@@ -97,6 +97,7 @@ import dev.jfronny.zerointerest.ui.component.rememberTransactionLauncher
 import dev.jfronny.zerointerest.ui.theme.AppTheme
 import dev.jfronny.zerointerest.util.Navigator
 import dev.jfronny.zerointerest.util.room
+import dev.jfronny.zerointerest.util.rx
 import dev.jfronny.zerointerest.util.toEntries
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlin.time.Duration.Companion.seconds
@@ -129,10 +130,8 @@ fun RoomScreen(
     navHelper: Navigator,
 ) {
     val service = koinInject<MatrixClientService>()
-    val rxclient by service.client.collectAsState(null)
-    val client = rxclient ?: return
-    val rxziClient by service.ziClient.collectAsState(null)
-    val ziClient = rxziClient ?: return
+    val client = service.client.collectAsState(null).rx ?: return
+    val ziClient = service.ziClient.collectAsState(null).rx ?: return
     val trust = koinInject<SummaryTrustService>()
     val transactions = koinInject<TransactionService>()
     val database = koinInject<ZeroInterestDatabase>()

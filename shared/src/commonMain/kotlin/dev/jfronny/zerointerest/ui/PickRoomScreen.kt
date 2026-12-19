@@ -45,6 +45,7 @@ import dev.jfronny.zerointerest.ui.component.IconSize
 import dev.jfronny.zerointerest.ui.component.MoreOptionsButton
 import dev.jfronny.zerointerest.ui.component.WebImageOrFallback
 import dev.jfronny.zerointerest.ui.theme.AppTheme
+import dev.jfronny.zerointerest.util.rx
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
@@ -59,8 +60,7 @@ import org.koin.compose.koinInject
 fun PickRoomScreen(onPick: (RoomId) -> Unit, openSettings: () -> Unit) {
     val settings = koinInject<Settings>()
     val scope = rememberCoroutineScope()
-    val rxclient by koinInject<MatrixClientService>().client.collectAsState(null)
-    val client = rxclient ?: return
+    val client = koinInject<MatrixClientService>().client.collectAsState(null).rx ?: return
     val rooms by remember(client) { client.room.getAll().flattenValues().map { it.toImmutableSet() } }.collectAsState(initial = null)
     val favorites by settings.favoriteRooms.collectAsState(initial = emptyList())
 

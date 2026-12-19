@@ -19,6 +19,7 @@ import de.connect2x.trixnity.client.verification.ActiveVerificationState
 import de.connect2x.trixnity.core.model.events.m.key.verification.VerificationMethod
 import dev.jfronny.zerointerest.service.client.MatrixClientService
 import dev.jfronny.zerointerest.shared.generated.resources.*
+import dev.jfronny.zerointerest.util.rx
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -28,8 +29,7 @@ private val log = KotlinLogging.logger {}
 
 @Composable
 fun VerificationDialog() {
-    val rxclient by koinInject<MatrixClientService>().client.collectAsState(null)
-    val client = rxclient
+    val client = koinInject<MatrixClientService>().client.collectAsState(null).rx
 
     if (client != null) {
         val verification by remember(client) { client.verification.activeDeviceVerification }.collectAsState()

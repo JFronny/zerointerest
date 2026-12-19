@@ -52,6 +52,7 @@ import dev.jfronny.zerointerest.ui.component.UnsupportedRoomProtocolContent
 import dev.jfronny.zerointerest.ui.component.UserUI
 import dev.jfronny.zerointerest.ui.component.rememberTransactionLauncher
 import dev.jfronny.zerointerest.ui.theme.AppTheme
+import dev.jfronny.zerointerest.util.rx
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -67,8 +68,7 @@ fun SettleScreen(
     val trustService = koinInject<SummaryTrustService>()
     val transactionService = koinInject<TransactionService>()
     val userUI = UserUI(client.client, roomId)
-    val rxroomConfig by client.getRoomConfigFlow(roomId).collectAsState(ZiConfigStateEvent.Unknown)
-    val roomConfig = rxroomConfig
+    val roomConfig = client.getRoomConfigFlow(roomId).collectAsState(ZiConfigStateEvent.Unknown).rx
 
     val summaryState by trustService.getSummary(roomId).collectAsState(null)
 
