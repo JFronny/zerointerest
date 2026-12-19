@@ -61,6 +61,7 @@ class CreateTransactionViewModel(
             sender = initialTemplate?.sender ?: client.userId,
             total = initialTemplate?.receivers?.values?.sum()?.let(::MoneyState) ?: MoneyState.zero,
             recipients = initialTemplate?.receivers?.mapValues { MoneyState(it.value) }?.toPersistentHashMap() ?: persistentMapOf(),
+            hasTemplate = initialTemplate != null,
         ),
     )
     val state = _state.asStateFlow()
@@ -70,6 +71,7 @@ class CreateTransactionViewModel(
         val sender: UserId,
         val total: MoneyState = MoneyState.zero,
         val recipients: PersistentMap<UserId, MoneyState> = persistentMapOf(),
+        val hasTemplate: Boolean = false,
         val isTemplateModified: Boolean = false,
         val submitAttempted: Boolean = false,
 

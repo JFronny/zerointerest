@@ -1,5 +1,7 @@
 package dev.jfronny.zerointerest.ui.viewmodel
 
+import dev.jfronny.zerointerest.data.TransactionTemplate
+import dev.jfronny.zerointerest.data.money.Money
 import dev.jfronny.zerointerest.service.CoreServicesTest
 import io.kotest.matchers.maps.shouldContainExactly
 import io.kotest.matchers.shouldBe
@@ -16,6 +18,22 @@ class CreateTransactionViewModelTest : CoreServicesTest() {
                 parametersOf(roomId, null)
             }
             viewModel.state.value.sender shouldBe testUser
+            viewModel.state.value.hasTemplate shouldBe false
+        }
+
+        test("initial state tracks when editing a template") {
+            val template = TransactionTemplate(
+                id = "template-1",
+                description = "Lunch",
+                sender = testUser,
+                receivers = mapOf(alice to Money(500)),
+            )
+            val viewModel by inject<CreateTransactionViewModel> {
+                parametersOf(roomId, template)
+            }
+            val state = viewModel.state.value
+            state.hasTemplate shouldBe true
+            state.isTemplateModified shouldBe false
         }
 
         test("description changes update state") {

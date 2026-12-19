@@ -1,5 +1,6 @@
 package dev.jfronny.zerointerest.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
@@ -38,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -122,168 +125,190 @@ fun CreateTransactionContent(
     onBack: () -> Unit,
     openSettings: () -> Unit,
 ) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(Res.string.new_transaction)) },
-                navigationIcon = {
-                    BackButton(onBack = onBack)
-                },
-                actions = {
-                    MoreOptionsButton(openSettings = openSettings) { close ->
-                        if (!state.isTemplateModified) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(Res.string.delete_template)) },
-                                onClick = {
-                                    onDeleteTemplate()
-                                    close()
-                                },
-                            )
-                        } else {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(Res.string.save_as_template)) },
-                                enabled = state.recipients.isNotEmpty() && state.total.amountStr.isNotEmpty(),
-                                onClick = {
-                                    onSaveAsTemplate()
-                                    close()
-                                },
-                            )
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = { Text(stringResource(Res.string.new_transaction)) },
+                    navigationIcon = {
+                        BackButton(onBack = onBack)
+                    },
+                    actions = {
+                        MoreOptionsButton(openSettings = openSettings) { close ->
+                            if (state.hasTemplate && !state.isTemplateModified) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(Res.string.delete_template)) },
+                                    onClick = {
+                                        onDeleteTemplate()
+                                        close()
+                                    },
+                                )
+                            } else {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(Res.string.save_as_template)) },
+                                    enabled = state.recipients.isNotEmpty() && state.total.amountStr.isNotEmpty(),
+                                    onClick = {
+                                        onSaveAsTemplate()
+                                        close()
+                                    },
+                                )
+                            }
                         }
-                    }
-                },
-            )
-        },
-        floatingActionButton = {
-            FloatingActionButton(onClick = onSubmit) {
-                if (state.isRunning) {
-                    LoadingIndicator()
-                } else {
+                    },
+                )
+            },
+            floatingActionButton = {
+                FloatingActionButton(onClick = { if (!state.isRunning) onSubmit() }) {
                     Icon(Icons.Default.Check, stringResource(Res.string.save))
                 }
-            }
-        },
-    ) { padding ->
-        if (state.errorMessage != null) ErrorDialog(state.errorMessage, onDismiss = { onClearError() })
-
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            item {
-                OutlinedTextField(
-                    value = state.description,
-                    onValueChange = onDescriptionChanged,
-                    label = { Text(stringResource(Res.string.description)) },
-                    placeholder = { Text(stringResource(Res.string.payment)) },
-                    modifier = Modifier.fillMaxWidth(),
+            },
+        ) { padding ->
+            if (state.errorMessage != null) {
+                ErrorDialog(
+                    message = state.errorMessage,
+                    title = stringResource(Res.string.error),
+                    onDismiss = { onClearError() },
                 )
             }
 
-            item {
-                var expanded by remember { mutableStateOf(false) }
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                item {
+                    OutlinedTextField(
+                        value = state.description,
+                        onValueChange = onDescriptionChanged,
+                        label = { Text(stringResource(Res.string.description)) },
+                        placeholder = { Text(stringResource(Res.string.payment)) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
 
-                ExposedDropdownMenuBox(
-                    expanded = expanded,
-                    onExpandedChange = { expanded = it },
-                ) {
-                    run {
-                        OutlinedTextField(
-                            modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
-                            readOnly = true,
-                            value = users[state.sender]?.event?.content?.displayName ?: state.sender.full,
-                            onValueChange = {},
-                            label = { Text(stringResource(Res.string.lender)) },
-                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-                        )
-                    }
-                    ExposedDropdownMenu(
+                item {
+                    var expanded by remember { mutableStateOf(false) }
+
+                    ExposedDropdownMenuBox(
                         expanded = expanded,
-                        onDismissRequest = { expanded = false },
+                        onExpandedChange = { expanded = it },
                     ) {
-                        for ([userId, user] in users) {
-                            DropdownMenuItem(
-                                text = {
-                                    Box {
-                                        Text(user?.event?.content?.displayName ?: userId.full)
-                                    }
-                                },
-                                onClick = {
-                                    onSenderChanged(userId)
-                                    expanded = false
-                                },
+                        run {
+                            OutlinedTextField(
+                                modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
+                                readOnly = true,
+                                value = users[state.sender]?.event?.content?.displayName ?: state.sender.full,
+                                onValueChange = {},
+                                label = { Text(stringResource(Res.string.lender)) },
+                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
                             )
+                        }
+                        ExposedDropdownMenu(
+                            expanded = expanded,
+                            onDismissRequest = { expanded = false },
+                        ) {
+                            for ([userId, user] in users) {
+                                DropdownMenuItem(
+                                    text = {
+                                        Box {
+                                            Text(user?.event?.content?.displayName ?: userId.full)
+                                        }
+                                    },
+                                    onClick = {
+                                        onSenderChanged(userId)
+                                        expanded = false
+                                    },
+                                )
+                            }
                         }
                     }
                 }
-            }
 
-            @Composable
-            fun MoneyStateField(state: CreateTransactionViewModel.MoneyState, onChange: (String) -> Unit, onBlurred: () -> Unit) = OutlinedTextField(
-                value = state.amountStr,
-                onValueChange = onChange,
-                label = { Text(stringResource(Res.string.amount)) },
-                keyboardOptions = KeyboardOptions(keyboardType = if (requestFullKeyboard) KeyboardType.Unspecified else KeyboardType.Decimal),
-                isError = state.showError,
-                supportingText = if (state.showError) {
-                    { Text(stringResource(Res.string.invalid_amount)) }
-                } else {
-                    null
-                },
-                modifier = Modifier.fillMaxWidth().onFocusChanged {
-                    if (!it.isFocused) onBlurred()
-                },
-            )
-
-            item {
-                MoneyStateField(state.total, onTotalChanged, onTotalBlurred)
-            }
-
-            item {
-                if (state.total.hint) {
-                    val hint = state.total.amount?.format(monetaryUnit) ?: return@item
-                    Text(hint, style = MaterialTheme.typography.bodySmall)
-                }
-            }
-
-            item {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(Res.string.recipients), style = MaterialTheme.typography.titleMedium)
-                    if (state.recipients.isNotEmpty()) {
-                        SimpleFilledIconButton(Icons.Default.Deselect, stringResource(Res.string.deselect), onClick = {
-                            onRecipientsChanged(emptySet())
-                        })
+                @Composable
+                fun MoneyStateField(state: MoneyState, onChange: (String) -> Unit, onBlurred: () -> Unit) = OutlinedTextField(
+                    value = state.amountStr,
+                    onValueChange = onChange,
+                    label = { Text(stringResource(Res.string.amount)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = if (requestFullKeyboard) KeyboardType.Unspecified else KeyboardType.Decimal),
+                    isError = state.showError,
+                    supportingText = if (state.showError) {
+                        { Text(stringResource(Res.string.invalid_amount)) }
                     } else {
-                        SimpleFilledIconButton(Icons.Default.SelectAll, stringResource(Res.string.select_all), onClick = {
-                            val newSet = state.recipients.keys + userIds
+                        null
+                    },
+                    modifier = Modifier.fillMaxWidth().onFocusChanged {
+                        if (!it.isFocused) onBlurred()
+                    },
+                )
+
+                item {
+                    MoneyStateField(state.total, onTotalChanged, onTotalBlurred)
+                }
+
+                item {
+                    if (state.total.hint) {
+                        val hint = state.total.amount?.format(monetaryUnit) ?: return@item
+                        Text(hint, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+
+                item {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(Res.string.recipients), style = MaterialTheme.typography.titleMedium)
+                        if (state.recipients.isNotEmpty()) {
+                            SimpleFilledIconButton(Icons.Default.Deselect, stringResource(Res.string.deselect), onClick = {
+                                onRecipientsChanged(emptySet())
+                            })
+                        } else {
+                            SimpleFilledIconButton(Icons.Default.SelectAll, stringResource(Res.string.select_all), onClick = {
+                                val newSet = state.recipients.keys + userIds
+                                onRecipientsChanged(newSet)
+                            })
+                        }
+                    }
+                }
+
+                items(userIds) { userId ->
+                    val moneyState = state.recipients[userId]
+                    val isSelected = moneyState != null
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().clickable {
+                            val newSet = if (isSelected) state.recipients.keys - userId else state.recipients.keys + userId
                             onRecipientsChanged(newSet)
-                        })
+                        },
+                    ) {
+                        Checkbox(
+                            checked = isSelected,
+                            onCheckedChange = { checked ->
+                                val newSet = if (checked) state.recipients.keys + userId else state.recipients.keys - userId
+                                onRecipientsChanged(newSet)
+                            },
+                        )
+                        Text(users[userId]?.event?.content?.displayName ?: userId.full)
+                    }
+
+                    if (isSelected) {
+                        MoneyStateField(moneyState, { onIndividualAmountChanged(userId, it) }, { onIndividualAmountBlurred(userId) })
                     }
                 }
             }
+        }
 
-            items(userIds) { userId ->
-                val moneyState = state.recipients[userId]
-                val isSelected = moneyState != null
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().clickable {
-                        val newSet = if (isSelected) state.recipients.keys - userId else state.recipients.keys + userId
-                        onRecipientsChanged(newSet)
+        if (state.isRunning) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                awaitPointerEvent().changes.forEach { it.consume() }
+                            }
+                        }
                     },
-                ) {
-                    Checkbox(
-                        checked = isSelected,
-                        onCheckedChange = { checked ->
-                            val newSet = if (checked) state.recipients.keys + userId else state.recipients.keys - userId
-                            onRecipientsChanged(newSet)
-                        },
-                    )
-                    Text(users[userId]?.event?.content?.displayName ?: userId.full)
-                }
-
-                if (isSelected) {
-                    MoneyStateField(moneyState, { onIndividualAmountChanged(userId, it) }, { onIndividualAmountBlurred(userId) })
-                }
+                contentAlignment = Alignment.Center,
+            ) {
+                LoadingIndicator(Modifier.size(128.dp))
             }
         }
     }
