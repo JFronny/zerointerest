@@ -21,7 +21,7 @@ class DestinationRouteCodecTest : FunSpec({
     }
 
     test("derives readable routes for all destinations") {
-        roundTrip(Destination.LoadingScreen, "#/loading")
+        roundTrip(Destination.LoadingScreen, "#/loading-screen")
         roundTrip(Destination.SelectHomeserver, "#/select-homeserver")
         roundTrip(
             Destination.SelectLoginMethod("https://matrix.example.org"),
