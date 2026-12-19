@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -26,6 +27,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -59,10 +61,11 @@ fun PickRoomScreen(onPick: (RoomId) -> Unit, openSettings: () -> Unit) {
     val scope = rememberCoroutineScope()
     val rxclient by koinInject<MatrixClientService>().client.collectAsState(null)
     val client = rxclient ?: return
-    val rooms by remember(client) { client.room.getAll().flattenValues().map { it.toImmutableSet() } }.collectAsState(initial = persistentSetOf())
+    val rooms by remember(client) { client.room.getAll().flattenValues().map { it.toImmutableSet() } }.collectAsState(initial = null)
     val favorites by settings.favoriteRooms.collectAsState(initial = emptyList())
 
-    val (favoriteRooms, otherRooms) = remember(rooms, favorites) {
+    val [favoriteRooms, otherRooms] = remember(rooms, favorites) {
+        val roomSet = rooms ?: persistentSetOf()
         val favoriteIds = favorites.toSet()
         fun Sequence<Room>.prep() = filterNot { it.hasBeenReplaced }
             .sortedWith(
@@ -72,12 +75,13 @@ fun PickRoomScreen(onPick: (RoomId) -> Unit, openSettings: () -> Unit) {
                 ),
             ).toPersistentList()
         Pair(
-            rooms.asSequence().filterNot { it.roomId !in favoriteIds }.prep(),
-            rooms.asSequence().filterNot { it.roomId in favoriteIds }.prep(),
+            roomSet.asSequence().filterNot { it.roomId !in favoriteIds }.prep(),
+            roomSet.asSequence().filterNot { it.roomId in favoriteIds }.prep(),
         )
     }
 
     PickRoomContent(
+        isLoading = rooms == null,
         favoriteRooms = favoriteRooms,
         otherRooms = otherRooms,
         onPick = onPick,
@@ -91,6 +95,7 @@ fun PickRoomScreen(onPick: (RoomId) -> Unit, openSettings: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PickRoomContent(
+    isLoading: Boolean,
     favoriteRooms: ImmutableList<Room>,
     otherRooms: ImmutableList<Room>,
     onPick: (RoomId) -> Unit,
@@ -107,6 +112,15 @@ private fun PickRoomContent(
     },
 ) { paddingValues ->
     var sheetRoom by remember { mutableStateOf<Room?>(null) }
+    if (isLoading) {
+        Box(
+            modifier = Modifier.fillMaxSize().padding(paddingValues),
+            contentAlignment = Alignment.Center,
+        ) {
+            CircularProgressIndicator()
+        }
+        return@Scaffold
+    }
     if (favoriteRooms.isEmpty() && otherRooms.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
             Text(
@@ -181,6 +195,7 @@ private fun PickRoomContent(
 @Composable
 private fun PickRoomScreenPreview() = AppTheme {
     PickRoomContent(
+        isLoading = false,
         favoriteRooms = persistentListOf(
             Room(
                 roomId = RoomId("!room1:example.com"),
