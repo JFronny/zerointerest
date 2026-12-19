@@ -82,11 +82,11 @@ fun TransactionDetailsScreen(
             emit(trust.getSummariesReferencingTransactions(roomId, setOf(transactionId)))
         }
     }
-    val included by includedFlow.collectAsState(emptyMap())
+    val included by includedFlow.collectAsState(null)
     val userUI = UserUI(client.client, roomId)
     val rxroomConfig by client.getRoomConfigFlow(roomId).collectAsState(ZiConfigStateEvent.Unknown)
     val roomConfig = rxroomConfig
-    val includedInSummary = included[transactionId]?.isNotEmpty() == true
+    val includedInSummary = included?.let { it[transactionId]?.isNotEmpty() == true }
     val eventx = event?.let {
         TransactionDetailsEvent(
             it.content?.getOrNull() as? ZeroInterestTransactionEvent ?: return@let null,
@@ -130,7 +130,7 @@ data class TransactionDetailsEvent(val content: ZeroInterestTransactionEvent, va
 @Composable
 fun TransactionDetailsContent(
     event: TransactionDetailsEvent?,
-    includedInSummary: Boolean,
+    includedInSummary: Boolean?,
     userUI: UserUI,
     monetaryUnit: MonetaryUnit,
     onBack: () -> Unit,
@@ -166,7 +166,7 @@ fun TransactionDetailsContent(
                         .padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    if (!includedInSummary) {
+                    if (includedInSummary == false) {
                         item {
                             Card(
                                 colors = CardDefaults.cardColors(
