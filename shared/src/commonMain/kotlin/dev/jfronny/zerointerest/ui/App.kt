@@ -132,15 +132,17 @@ private fun AppNavigation(
             }
             entry<Destination.CreateTransaction> { route ->
                 val templateId = route.templateId
-                var initialTemplate by remember { mutableStateOf<TransactionTemplate?>(null) }
+                var initialTemplate by remember(templateId) { mutableStateOf<TransactionTemplate?>(null) }
+                var templateLoaded by remember(templateId) { mutableStateOf(false) }
                 LaunchedEffect(templateId) {
                     if (templateId != null) {
                         initialTemplate = database.getTransactionTemplates(route.roomId).first()
                             .find { it.id == templateId }
                     }
+                    templateLoaded = true
                 }
 
-                if (templateId != null && initialTemplate == null) {
+                if (!templateLoaded) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         LoadingIndicator()
                     }
