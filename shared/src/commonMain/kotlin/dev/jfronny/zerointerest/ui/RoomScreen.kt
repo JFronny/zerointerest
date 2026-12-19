@@ -538,7 +538,7 @@ private fun TransactionsTab(
             emit(trust.getSummariesReferencingTransactions(roomId, transactionEvents.map { it.first }.toSet()))
         }
     }
-    val includedTransactions by includedTransactionsFlow.collectAsState(persistentMapOf())
+    val includedTransactions by includedTransactionsFlow.collectAsState(null)
 
     // Reuse name resolver so it isn't created per-row
     val userUI = UserUI(client, roomId)
@@ -667,7 +667,7 @@ private fun TransactionsTabContent(
     isLoading: Boolean,
     transactionEvents: ImmutableList<Pair<EventId, ZeroInterestTransactionEvent>>,
     listState: LazyListState,
-    includedTransactions: ImmutableMap<EventId, ImmutableSet<EventId>>,
+    includedTransactions: ImmutableMap<EventId, ImmutableSet<EventId>>?,
     userUI: UserUI,
     monetaryUnit: MonetaryUnit,
     onShowDetails: (EventId) -> Unit,
@@ -686,7 +686,7 @@ private fun TransactionsTabContent(
                 ) { (eventId, transaction) ->
                     TransactionTabItem(
                         transaction = transaction,
-                        included = includedTransactions[eventId]?.isNotEmpty() ?: false,
+                        included = includedTransactions?.let { it[eventId]?.isNotEmpty() == true },
                         userUI = userUI,
                         monetaryUnit = monetaryUnit,
                         onClick = { onShowDetails(eventId) },
@@ -758,7 +758,7 @@ private fun TransactionTabContentPreview() = AppTheme {
 @Composable
 private fun TransactionTabItem(
     transaction: ZeroInterestTransactionEvent,
-    included: Boolean,
+    included: Boolean?,
     userUI: UserUI,
     monetaryUnit: MonetaryUnit,
     onClick: () -> Unit,
@@ -780,7 +780,7 @@ private fun TransactionTabItem(
                 } else {
                     Text(text = transaction.description, style = MaterialTheme.typography.titleMedium)
                 }
-                if (!included) {
+                if (included == false) {
                     Spacer(Modifier.width(4.dp))
                     Icon(
                         Icons.Default.Warning,
