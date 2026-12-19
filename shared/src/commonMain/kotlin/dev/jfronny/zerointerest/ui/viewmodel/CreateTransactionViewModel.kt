@@ -250,6 +250,8 @@ class CreateTransactionViewModel(
         val currentState = _state.value
         if (!currentState.allValid) return
 
+        _state.update { it.copy(isRunning = true) }
+
         val content = ZeroInterestTransactionEvent(
             description = currentState.description.ifBlank { ZeroInterestTransactionEvent.PAYMENT_DESCRIPTION },
             sender = currentState.sender,
