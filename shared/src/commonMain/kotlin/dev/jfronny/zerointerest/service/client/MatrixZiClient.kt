@@ -25,6 +25,7 @@ import dev.jfronny.zerointerest.util.Timed
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.util.collections.ConcurrentMap
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.any
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -76,16 +77,19 @@ class MatrixZiClient(
     ): Result<Timed<ZeroInterestSummaryEvent>>? {
         summaryEventCache[roomId to eventId]?.let { return Result.success(it) }
         return withTimeoutOrNull(6.seconds) {
-            val event = try {
-                client.api.room.getEvent(roomId, eventId)
+            try {
+                val event = client.api.room.getEvent(roomId, eventId)
                     .getOrThrow() as ClientEvent.StateBaseEvent<*>
+                val content = event.content as? ZeroInterestSummaryEvent ?: return@withTimeoutOrNull Result.failure(IllegalStateException("Event content is not a summary event"))
+                val timestamp = event.originTimestamp ?: return@withTimeoutOrNull Result.failure(IllegalStateException("Event has no originTimestamp"))
+                val timed = Timed(timestamp, content)
+                summaryEventCache[roomId to eventId] = timed
+                Result.success(timed)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                return@withTimeoutOrNull Result.failure(e)
+                Result.failure(e)
             }
-            val content = event.content as? ZeroInterestSummaryEvent ?: return@withTimeoutOrNull Result.failure(IllegalStateException("Event content is not a summary event"))
-            val timed = Timed(event.originTimestamp!!, content)
-            summaryEventCache[roomId to eventId] = timed
-            Result.success(timed)
         }
     }
 
