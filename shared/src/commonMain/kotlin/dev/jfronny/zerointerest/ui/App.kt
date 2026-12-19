@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import coil3.ImageLoader
+import coil3.annotation.ExperimentalCoilApi
 import coil3.compose.setSingletonImageLoaderFactory
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import coil3.svg.SvgDecoder
@@ -37,7 +38,7 @@ import org.koin.compose.koinInject
 
 const val appName = "zerointerest"
 
-@OptIn(coil3.annotation.ExperimentalCoilApi::class)
+@OptIn(ExperimentalCoilApi::class)
 @Composable
 fun App(navHelper: Navigator = rememberNavigator()) {
     val service = koinInject<MatrixClientService>()
@@ -56,6 +57,18 @@ fun App(navHelper: Navigator = rememberNavigator()) {
     }
 
     suspend fun onLoginSuccess() {
+        val pendingDeepLink = navHelper.consumePendingDeepLink()
+        if (pendingDeepLink != null) {
+            navHelper.navigate(Destination.PickRoom)
+            if (pendingDeepLink.destination != Destination.PickRoom) {
+                navHelper.navigate(pendingDeepLink.destination)
+            }
+            val roomTab = pendingDeepLink.roomTab
+            if (pendingDeepLink.destination is Destination.Room && roomTab != null) {
+                navHelper.setRoomTab(roomTab)
+            }
+            return
+        }
         val rememberedRoom = settings.rememberedRoom()
         navHelper.navigate(Destination.PickRoom)
         if (rememberedRoom == null) return
@@ -110,7 +123,7 @@ private fun AppNavigation(
                             navHelper.navigate(Destination.Room(it))
                         }
                     },
-                    openSettings = { navHelper.navigate(Destination.SettingsScreen) },
+                    openSettings = { navHelper.navigate(Destination.Settings) },
                 )
             }
             entry<Destination.Room> { route ->
@@ -126,7 +139,7 @@ private fun AppNavigation(
                     onAddTransaction = { template ->
                         navHelper.navigate(Destination.CreateTransaction(route.roomId, template?.id))
                     },
-                    openSettings = { navHelper.navigate(Destination.SettingsScreen) },
+                    openSettings = { navHelper.navigate(Destination.Settings) },
                     navHelper = navHelper,
                 )
             }
@@ -152,7 +165,7 @@ private fun AppNavigation(
                         initialTemplate = initialTemplate,
                         onDone = { navHelper.goBack() },
                         onBack = { navHelper.goBack() },
-                        openSettings = { navHelper.navigate(Destination.SettingsScreen) },
+                        openSettings = { navHelper.navigate(Destination.Settings) },
                     )
                 }
             }
@@ -164,14 +177,14 @@ private fun AppNavigation(
                     onBack = { navHelper.goBack() },
                 )
             }
-            entry<Destination.SettleScreen> { route ->
+            entry<Destination.Settle> { route ->
                 SettleScreen(
                     client = service.get(),
                     roomId = route.roomId,
                     onBack = { navHelper.goBack() },
                 )
             }
-            entry<Destination.SettingsScreen> {
+            entry<Destination.Settings> {
                 val scope = rememberCoroutineScope()
                 SettingsScreen(
                     onBack = { navHelper.goBack() },

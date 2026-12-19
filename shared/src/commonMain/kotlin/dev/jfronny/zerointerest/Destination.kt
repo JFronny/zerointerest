@@ -7,19 +7,19 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 sealed class Destination : NavKey {
-    @Serializable object LoadingScreen : Destination()
+    @Serializable data object LoadingScreen : Destination()
 
-    @Serializable object SelectHomeserver : Destination()
+    @Serializable data object SelectHomeserver : Destination()
 
     @Serializable data class SelectLoginMethod(val homeserver: String) : Destination()
 
-    @Serializable object PickRoom : Destination()
+    @Serializable data object PickRoom : Destination()
 
     @Serializable data class Room(val roomId: RoomId) : Destination() {
         @Serializable sealed class RoomDestination : NavKey {
             @Serializable object Balance : RoomDestination()
 
-            @Serializable object Transactions : RoomDestination()
+            @Serializable data object Transactions : RoomDestination()
         }
     }
 
@@ -27,7 +27,7 @@ sealed class Destination : NavKey {
 
     @Serializable data class TransactionDetails(val roomId: RoomId, val transactionId: EventId) : Destination()
 
-    @Serializable object SettingsScreen : Destination()
+    @Serializable data object Settings : Destination()
 
-    @Serializable data class SettleScreen(val roomId: RoomId) : Destination()
+    @Serializable data class Settle(val roomId: RoomId) : Destination()
 }

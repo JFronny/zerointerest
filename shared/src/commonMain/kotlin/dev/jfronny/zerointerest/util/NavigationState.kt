@@ -60,7 +60,6 @@ fun rememberNavigationState(
     }
 }
 
-@OptIn(ExperimentalSerializationApi::class)
 @Composable
 private inline fun <reified T : NavKey> rememberNavBackStack(
     configuration: SavedStateConfiguration,
@@ -87,7 +86,9 @@ class NavigationState(
     val startRoute: Destination,
     val rootBackStack: NavBackStack<Destination>,
     val roomBackStack: NavBackStack<Destination.Room.RoomDestination>,
-)
+) {
+    var pendingDeepLink: DecodedDestination? = null
+}
 
 /**
  * Convert NavigationState into NavEntries.

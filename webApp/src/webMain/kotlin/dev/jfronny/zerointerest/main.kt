@@ -4,8 +4,6 @@ package dev.jfronny.zerointerest
 
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
-import com.github.terrakok.navigation3.browser.HierarchicalBrowserNavigation
-import com.github.terrakok.navigation3.browser.buildBrowserHistoryFragment
 import de.connect2x.lognity.api.backend.Backend
 import dev.jfronny.zerointerest.ui.App
 import dev.jfronny.zerointerest.ui.LoadingScreenExtras
@@ -30,6 +28,7 @@ private val jsJodaTz = JsJodaTimeZoneModule
 @OptIn(ExperimentalComposeUiApi::class, ExperimentalWasmJsInterop::class)
 fun main() {
     val params = URLSearchParams(window.location.search)
+    val initialHash = window.location.hash
 
     operator fun URLSearchParams.get(name: String): String? = get(name.toJsString())?.toKotlinString()
 
@@ -38,7 +37,8 @@ fun main() {
         params.forEach { value, key ->
             console.log("${key.toKotlinString()}: ${value.toKotlinString()}".toJsString())
         }
-        history.pushState(null, "", window.location.pathname) // Clear URL parameters after reading
+        // Clear URL parameters after reading while preserving the current route hash.
+        history.replaceState(null, "", window.location.pathname + initialHash)
     }
 
     Backend.set(LognityWrangler)
@@ -61,12 +61,7 @@ fun main() {
             }),
             content = {
                 val navHelper = rememberNavigator()
-
-                HierarchicalBrowserNavigation {
-                    val g = navHelper.state.rootBackStack.lastOrNull()
-                    buildBrowserHistoryFragment(g.toString())
-                }
-
+                BrowserNavigation(navHelper, initialHash)
                 App(navHelper = navHelper)
             },
         )

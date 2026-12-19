@@ -71,7 +71,7 @@ class MainActivity : ComponentActivity() {
             }
 
             Intent.ACTION_APPLICATION_PREFERENCES -> {
-                onNavigate(Destination.SettingsScreen)
+                onNavigate(Destination.Settings)
             }
 
             Intent.ACTION_MAIN -> {}

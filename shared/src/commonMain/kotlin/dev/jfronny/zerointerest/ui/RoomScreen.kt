@@ -356,7 +356,7 @@ fun RoomScreen(
                     }
                 },
                 onSettleUp = {
-                    navHelper.navigate(Destination.SettleScreen(roomId))
+                    navHelper.navigate(Destination.Settle(roomId))
                 },
                 onSetCurrency = { showCurrencyDialog = true },
                 onUpgradeRoom = { showUpgradeDialog = true },
