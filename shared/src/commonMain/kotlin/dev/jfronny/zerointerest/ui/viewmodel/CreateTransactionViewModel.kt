@@ -20,10 +20,10 @@ import dev.jfronny.zerointerest.service.TransactionService
 import dev.jfronny.zerointerest.service.client.ZiClient
 import dev.jfronny.zerointerest.service.getActive
 import dev.jfronny.zerointerest.service.getExchangeRates
-import dev.jfronny.zerointerest.shared.generated.resources.Res
-import dev.jfronny.zerointerest.shared.generated.resources.device_offline
+import dev.jfronny.zerointerest.shared.generated.resources.*
 import dev.jfronny.zerointerest.ui.component.TransactionLauncher
 import dev.jfronny.zerointerest.util.buildPersistentHashMap
+import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
@@ -31,6 +31,7 @@ import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toPersistentHashMap
 import kotlinx.collections.immutable.toPersistentMap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -40,6 +41,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
+
+private val log = KotlinLogging.logger {}
 
 class CreateTransactionViewModel(
     val roomId: RoomId,
@@ -216,31 +219,47 @@ class CreateTransactionViewModel(
 
     fun saveAsTemplate(onDone: () -> Unit) {
         viewModelScope.launch {
-            val currentState = _state.value
-            val total = currentState.total.amount ?: Money.zero
-            val recipientAmounts = currentState.recipients.mapValues { it.value.amount ?: Money.zero }
+            try {
+                val currentState = _state.value
+                val total = currentState.total.amount ?: Money.zero
+                val recipientAmounts = currentState.recipients.mapValues { it.value.amount ?: Money.zero }
 
-            if (recipientAmounts.isNotEmpty() && total.amount > 0) {
-                val template = TransactionTemplate(
-                    id = Uuid.random().toString(),
-                    description = currentState.description,
-                    sender = currentState.sender,
-                    receivers = recipientAmounts,
-                )
-                database.addTransactionTemplate(roomId, template)
+                if (recipientAmounts.isNotEmpty() && total.amount > 0) {
+                    val template = TransactionTemplate(
+                        id = Uuid.random().toString(),
+                        description = currentState.description,
+                        sender = currentState.sender,
+                        receivers = recipientAmounts,
+                    )
+                    database.addTransactionTemplate(roomId, template)
+                }
                 onDone()
-            } else {
-                onDone()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log.error(e) { "Failed to save transaction template" }
+                _state.update {
+                    it.copy(errorMessage = getString(Res.string.failed_save_template, e.message ?: ""))
+                }
             }
         }
     }
 
     fun deleteTemplate(onDone: () -> Unit) {
         viewModelScope.launch {
-            if (initialTemplate != null) {
-                database.removeTransactionTemplate(roomId, initialTemplate.id)
+            try {
+                if (initialTemplate != null) {
+                    database.removeTransactionTemplate(roomId, initialTemplate.id)
+                }
+                onDone()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log.error(e) { "Failed to delete transaction template" }
+                _state.update {
+                    it.copy(errorMessage = getString(Res.string.failed_delete_template, e.message ?: ""))
+                }
             }
-            onDone()
         }
     }
 

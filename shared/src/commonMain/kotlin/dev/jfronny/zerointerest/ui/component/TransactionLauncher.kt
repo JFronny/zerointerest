@@ -113,7 +113,7 @@ fun ErrorDialog(state: TransactionLauncher.State, onDismiss: () -> Unit) {
 }
 
 @Composable
-fun ErrorDialog(message: String, onDismiss: () -> Unit) {
+fun ErrorDialog(message: String, onDismiss: () -> Unit, title: String? = null) {
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
@@ -121,7 +121,7 @@ fun ErrorDialog(message: String, onDismiss: () -> Unit) {
                 Text(stringResource(Res.string.ok))
             }
         },
-        title = { Text(stringResource(Res.string.transaction_failed)) },
+        title = { Text(title ?: stringResource(Res.string.transaction_failed)) },
         text = { Text(message) },
     )
 }

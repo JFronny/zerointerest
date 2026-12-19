@@ -80,6 +80,8 @@
     <string name="sso_success">SSO-Anmeldung erfolgreich</string>
     <string name="save_as_template">Als Vorlage speichern</string>
     <string name="delete_template">Vorlage löschen</string>
+    <string name="failed_save_template">Vorlage konnte nicht gespeichert werden: %1$s</string>
+    <string name="failed_delete_template">Vorlage konnte nicht gelöscht werden: %1$s</string>
     <string name="settings">Einstellungen</string>
     <string name="flip_balances">Kontostände umdrehen</string>
     <string name="flip_balances_description">Positive und negative Beträge tauschen</string>
