@@ -232,7 +232,7 @@ fun RoomScreen(
                 )
             },
             floatingActionButton = fab@{
-                if (roomConfig is ZiConfigStateEvent.Newer) return@fab
+                if (roomConfig !is ZiConfigStateEvent.Acceptable) return@fab
                 if (event == null || event is SummaryTrustService.Summary.Untrusted) return@fab
 
                 val templatesFlow = remember(roomId) { database.getTransactionTemplates(roomId) }
@@ -288,11 +288,21 @@ fun RoomScreen(
             },
         ) { padding ->
             when (roomConfig) {
-                is ZiConfigStateEvent.Newer, ZiConfigStateEvent.Unknown -> {
+                is ZiConfigStateEvent.Newer -> {
                     UnsupportedRoomProtocolContent(
                         version = roomConfig.version,
                         modifier = Modifier.fillMaxSize().padding(padding),
                     )
+                    return@Scaffold
+                }
+
+                ZiConfigStateEvent.Unknown -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize().padding(padding),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        LoadingIndicator(Modifier.size(128.dp))
+                    }
                     return@Scaffold
                 }
 
