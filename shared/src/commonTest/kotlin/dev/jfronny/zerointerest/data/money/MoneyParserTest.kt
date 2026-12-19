@@ -9,6 +9,13 @@ class MoneyParserTest : FunSpec() {
     init {
         val eur = MonetaryUnit("EUR")
         val usd = MonetaryUnit("USD")
+        test("formats negative amounts including sub-unit values") {
+            Money(0).toString() shouldBe "0.00"
+            Money(5).toString() shouldBe "0.05"
+            Money(-5).toString() shouldBe "-0.05"
+            Money(-100).toString() shouldBe "-1.00"
+            Money(-1024).toString() shouldBe "-10.24"
+        }
         test("parses simple money") {
             Money.parse("100 EUR", eur) shouldBe Money(10000)
             Money.parse("100.00 EUR", eur) shouldBe Money(10000)

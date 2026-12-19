@@ -12,12 +12,15 @@ import kotlinx.serialization.encoding.Encoder
 @Serializable(with = Money.Serializer::class)
 value class Money(val amount: Long) : Comparable<Money> {
     override fun toString(): String {
-        // 0 -> 0.00 €
-        // 1234 -> 12.34 €
-        // -1024 -> -10.24 €
-        val euros = amount / 100
-        val cents = abs(amount % 100)
-        return "$euros.${cents.toString().padStart(2, '0')}"
+        // 0 -> 0.00
+        // 1234 -> 12.34
+        // -1024 -> -10.24
+        // -5 -> -0.05
+        val sign = if (amount < 0) "-" else ""
+        val absolute = abs(amount)
+        val euros = absolute / 100
+        val cents = absolute % 100
+        return "$sign$euros.${cents.toString().padStart(2, '0')}"
     }
 
     fun format(unit: MonetaryUnit): String = "$this $unit"
