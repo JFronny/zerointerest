@@ -5,6 +5,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -94,7 +95,9 @@ private fun VerificationContent(
         is ActiveVerificationState.Ready -> {
             val sas = state.methods.firstNotNullOfOrNull { it as? VerificationMethod.Sas }
             if (sas != null) {
-                onStart(state, sas)
+                LaunchedEffect(state, sas) {
+                    onStart(state, sas)
+                }
             } else {
                 AlertDialog(
                     onDismissRequest = onCancel,
