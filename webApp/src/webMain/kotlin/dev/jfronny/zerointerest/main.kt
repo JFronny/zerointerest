@@ -2,6 +2,7 @@
 
 package dev.jfronny.zerointerest
 
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
 import com.github.terrakok.navigation3.browser.HierarchicalBrowserNavigation
 import com.github.terrakok.navigation3.browser.buildBrowserHistoryFragment
@@ -26,7 +27,7 @@ external object JsJodaTimeZoneModule
 
 private val jsJodaTz = JsJodaTimeZoneModule
 
-@OptIn(ExperimentalWasmJsInterop::class)
+@OptIn(ExperimentalComposeUiApi::class, ExperimentalWasmJsInterop::class)
 fun main() {
     val params = URLSearchParams(window.location.search)
 
