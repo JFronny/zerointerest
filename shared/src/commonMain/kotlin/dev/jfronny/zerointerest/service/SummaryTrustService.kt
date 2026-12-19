@@ -16,6 +16,7 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
@@ -48,8 +49,15 @@ class SummaryTrustService(
                     }
                     emit(null)
                     log.info { "Received summary event: $it" }
-                    val trust = withTimeoutOrNull(20.seconds) {
-                        checkTrusted(roomId, it.id, it.originTimestamp, it.content)
+                    val trust = try {
+                        withTimeoutOrNull(20.seconds) {
+                            checkTrusted(roomId, it.id, it.originTimestamp, it.content)
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        log.error(e) { "Could not check trust for summary ${it.id} in room $roomId" }
+                        null
                     }
                     log.info { "Checked trust: $trust" }
                     if (trust == TrustState.TRUSTED) {
