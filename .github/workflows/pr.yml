@@ -24,6 +24,7 @@ jobs:
           settings-path: ${{ github.workspace }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: ./.github/actions/setup-maven-central-mirror
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6.4.1
         with:
