@@ -248,7 +248,7 @@ class CreateTransactionViewModel(
 
     fun submit(onDone: () -> Unit) {
         val currentState = _state.value
-        if (!currentState.allValid) return
+        if (currentState.isRunning || !currentState.allValid) return
 
         _state.update { it.copy(isRunning = true) }
 
