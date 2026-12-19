@@ -47,13 +47,13 @@ import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
@@ -110,18 +110,19 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.plus
+import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapNotNull
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 private val log = KotlinLogging.logger {}
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RoomScreen(
     roomId: RoomId,
@@ -510,16 +511,15 @@ private fun TransactionsTab(
 ) {
     val roomService: RoomService = client.room
     val trust = koinInject<SummaryTrustService>()
+    val listState = rememberLazyListState()
+    val userUI = UserUI(client, roomId)
 
-    // State to hold the list of transaction events
     var transactionEvents by remember(roomId) { mutableStateOf<PersistentList<Pair<EventId, ZeroInterestTransactionEvent>>>(persistentListOf()) }
     var isLoading by remember(roomId) { mutableStateOf(true) }
     var hasMore by remember(roomId) { mutableStateOf(true) }
-
-    val listState = rememberLazyListState()
-
-    // Keep a set of already loaded ids for deduplication when paging
+    var nextFrom by remember(roomId) { mutableStateOf<EventId?>(null) }
     val loadedIds = remember(roomId) { mutableSetOf<EventId>() }
+
     // Reload included transactions when coming back to the screen
     val includedTransactionsFlow = remember(roomId, transactionEvents) {
         flow {
@@ -528,114 +528,89 @@ private fun TransactionsTab(
     }
     val includedTransactions by includedTransactionsFlow.collectAsState(null)
 
-    // Reuse name resolver so it isn't created per-row
-    val userUI = UserUI(client, roomId)
-
-    // Track the oldest loaded event id to continue paging from there
-    var oldestLoadedId by remember(roomId) { mutableStateOf<EventId?>(null) }
-
-    val pageSize = 50
-
-    // Small helper to load one page from a start event id going backwards
-    suspend fun loadPage(startFrom: EventId) {
+    suspend fun loadPage(startFrom: EventId, replace: Boolean) {
         log.info { "Loading transactions page content from $startFrom" }
         isLoading = true
         try {
             var emittedCount = 0
-            var lastSeenId: EventId? = null
+            var oldestSeenId: EventId? = null
 
-            val newItems = roomService.getTimelineEvents(
-                roomId = roomId,
-                startFrom = startFrom,
-                direction = GetEvents.Direction.BACKWARDS,
-                config = {
-                    minSize = pageSize.toLong()
-                    maxSize = pageSize.toLong()
-                    fetchTimeout = 5.seconds
-                    allowReplaceContent = false
-                },
-            ).mapNotNull { timelineEventFlow ->
-                emittedCount++
-                val firstEvent = timelineEventFlow.first()
-                lastSeenId = firstEvent.eventId
+            val newItems = buildList {
+                roomService.getTimelineEvents(
+                    roomId = roomId,
+                    startFrom = startFrom,
+                    direction = GetEvents.Direction.BACKWARDS,
+                    config = {
+                        minSize = TRANSACTION_PAGE_SIZE.toLong()
+                        maxSize = TRANSACTION_PAGE_SIZE.toLong()
+                        fetchTimeout = 5.seconds
+                        allowReplaceContent = false
+                    },
+                ).collect { timelineEventFlow ->
+                    val timelineEvent = timelineEventFlow.first()
+                    emittedCount++
+                    oldestSeenId = timelineEvent.eventId
 
-                // Get the first emission with a usable content for this timeline event
-                val content = firstEvent.content?.getOrNull()
-                if (content is ZeroInterestTransactionEvent && loadedIds.add(firstEvent.eventId)) {
-                    (firstEvent.eventId to content)
-                } else {
-                    null
+                    val content = timelineEvent.content?.getOrNull()
+                    if (content is ZeroInterestTransactionEvent && loadedIds.add(timelineEvent.eventId)) {
+                        add(timelineEvent.eventId to content)
+                    }
                 }
-            }.toList()
-
-            if (newItems.isNotEmpty()) {
-                // Append to the end to keep newest-to-oldest ordering
-                transactionEvents = (transactionEvents + newItems)
-            }
-            // Advance the anchor if we processed any events at all
-            if (lastSeenId != null) {
-                oldestLoadedId = lastSeenId
             }
 
-            log.info { "Successfully loaded $emittedCount of $pageSize elements" }
-            // Decide if there may be more events to load
-            hasMore = emittedCount >= pageSize
+            transactionEvents = if (replace) newItems.toPersistentList() else transactionEvents + newItems
+            if (oldestSeenId != null) nextFrom = oldestSeenId
+            hasMore = emittedCount >= TRANSACTION_PAGE_SIZE
+            log.info { "Loaded $emittedCount timeline events from $startFrom" }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            // Error while loading a page should stop further paging in this session
-            log.error(e) { "Error loading transactions page" }
+            log.error(e) { "Error loading transactions page from $startFrom" }
             hasMore = false
         } finally {
             isLoading = false
         }
     }
 
-    // Initial load
     LaunchedEffect(roomId) {
-        isLoading = true
         transactionEvents = persistentListOf()
-        hasMore = true
         loadedIds.clear()
-        oldestLoadedId = null
+        nextFrom = null
+        hasMore = true
+        isLoading = true
 
         try {
-            val room = roomService.getById(roomId).first()
-            val lastEventId = room?.lastEventId
-
-            if (lastEventId != null) {
-                loadPage(startFrom = lastEventId)
-            } else {
-                // No events in this room
-                isLoading = false
+            val lastEventId = roomService.getById(roomId).first()?.lastEventId
+            if (lastEventId == null) {
                 hasMore = false
+                isLoading = false
+            } else {
+                loadPage(lastEventId, replace = true)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             log.error(e) { "Error loading transactions" }
-            isLoading = false
             hasMore = false
+            isLoading = false
         }
     }
 
-    // Detect when user scrolls near the end to load more
-    val shouldLoadMore by remember {
-        derivedStateOf {
-            if (!hasMore || isLoading) return@derivedStateOf false
-
+    // Load the next page whenever the list is close to the end and no load is in flight.
+    LaunchedEffect(roomId, listState) {
+        snapshotFlow {
             val layoutInfo = listState.layoutInfo
-            val totalItemsNumber = layoutInfo.totalItemsCount
-            val lastVisibleItemIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-
-            totalItemsNumber > 0 && lastVisibleItemIndex >= totalItemsNumber - 5
+            val lastVisibleIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+            hasMore && !isLoading && nextFrom != null &&
+                layoutInfo.totalItemsCount > 0 &&
+                lastVisibleIndex >= layoutInfo.totalItemsCount - TRANSACTION_PREFETCH_DISTANCE
         }
-    }
-
-    // Load more when scrolling near end
-    LaunchedEffect(shouldLoadMore) {
-        if (shouldLoadMore && hasMore && !isLoading) {
-            val anchor = oldestLoadedId
-            if (anchor != null) {
-                loadPage(startFrom = anchor)
+            .distinctUntilChanged()
+            .collect { shouldLoadMore ->
+                if (shouldLoadMore) {
+                    nextFrom?.let { loadPage(it, replace = false) }
+                }
             }
-        }
     }
 
     TransactionsTabContent(
@@ -648,6 +623,9 @@ private fun TransactionsTab(
         onShowDetails = { navHelper.navigate(Destination.TransactionDetails(roomId, it)) },
     )
 }
+
+private const val TRANSACTION_PAGE_SIZE = 50
+private const val TRANSACTION_PREFETCH_DISTANCE = 5
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
