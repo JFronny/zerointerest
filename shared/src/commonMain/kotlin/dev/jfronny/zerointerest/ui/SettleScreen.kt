@@ -69,9 +69,11 @@ fun SettleScreen(
     val trustService = koinInject<SummaryTrustService>()
     val transactionService = koinInject<TransactionService>()
     val userUI = UserUI(client.client, roomId)
-    val roomConfig = client.getRoomConfigFlow(roomId).collectAsState(ZiConfigStateEvent.Unknown).rx
+    val roomConfig = remember(roomId) { client.getRoomConfigFlow(roomId) }
+        .collectAsState(ZiConfigStateEvent.Unknown).rx
 
-    val summaryState by trustService.getSummary(roomId).collectAsState(null)
+    val summaryState by remember(roomId) { trustService.getSummary(roomId) }
+        .collectAsState(null)
 
     val launcher = rememberTransactionLauncher(client)
 
