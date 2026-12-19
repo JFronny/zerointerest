@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.connect2x.trixnity.clientserverapi.model.authentication.LoginType
@@ -70,7 +70,6 @@ private enum class LoginMethod {
     SSO,
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LoginMethodScreen(
     homeserver: String,
@@ -446,7 +445,7 @@ private fun SsoLoginForm(
     }
 }
 
-@androidx.compose.ui.tooling.preview.Preview
+@Preview
 @Composable
 private fun PasswordLoginFormPreview() = AppTheme {
     PasswordLoginForm(
@@ -459,7 +458,7 @@ private fun PasswordLoginFormPreview() = AppTheme {
     )
 }
 
-@androidx.compose.ui.tooling.preview.Preview(uiMode = androidx.compose.ui.tooling.preview.AndroidUiModes.UI_MODE_NIGHT_YES)
+@Preview(uiMode = AndroidUiModes.UI_MODE_NIGHT_YES)
 @Composable
 private fun PasswordLoginFormPreviewDark() = AppTheme {
     PasswordLoginForm(
@@ -472,7 +471,7 @@ private fun PasswordLoginFormPreviewDark() = AppTheme {
     )
 }
 
-@androidx.compose.ui.tooling.preview.Preview
+@Preview
 @Composable
 private fun TokenLoginFormPreview() = AppTheme {
     TokenLoginForm(
@@ -483,7 +482,7 @@ private fun TokenLoginFormPreview() = AppTheme {
     )
 }
 
-@androidx.compose.ui.tooling.preview.Preview
+@Preview
 @Composable
 private fun SsoLoginFormPreview() = AppTheme {
     SsoLoginForm(
@@ -493,7 +492,7 @@ private fun SsoLoginFormPreview() = AppTheme {
     )
 }
 
-@androidx.compose.ui.tooling.preview.Preview(uiMode = androidx.compose.ui.tooling.preview.AndroidUiModes.UI_MODE_NIGHT_YES)
+@Preview(uiMode = AndroidUiModes.UI_MODE_NIGHT_YES)
 @Composable
 private fun SsoLoginFormPreviewDark() = AppTheme {
     SsoLoginForm(
