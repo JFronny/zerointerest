@@ -113,6 +113,7 @@ object LognityWrangler : Backend {
         override var isEnabled: Boolean,
     ) : LLogger {
         override fun log(level: OLevel, message: MessageProvider) = log(null, level, message)
+
         override fun log(
             marker: Marker?,
             level: OLevel,

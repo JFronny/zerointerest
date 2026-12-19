@@ -13,7 +13,7 @@ fun TestZiServer.toGraphviz(): String {
     val summaries = mutableListOf<ClientEvent.RoomEvent.StateEvent<ZeroInterestSummaryEvent>>()
     val transactions = mutableListOf<ClientEvent.RoomEvent.MessageEvent<ZeroInterestTransactionEvent>>()
 
-    for ((_, event) in eventHistory) {
+    for ([_, event] in eventHistory) {
         if (event is ClientEvent.RoomEvent.StateEvent<*> && event.content is ZeroInterestSummaryEvent) {
             summaries.add(event as ClientEvent.RoomEvent.StateEvent<ZeroInterestSummaryEvent>)
         } else if (event is ClientEvent.RoomEvent.MessageEvent<*> && event.content is ZeroInterestTransactionEvent) {
@@ -37,7 +37,7 @@ fun TestZiServer.toGraphviz(): String {
         builder.appendLine("  \"${summary.id.full}\" [label=\"$label\", style=filled, fillcolor=lightgreen];")
 
         // Edges for parents (summaries -> previous summaries and summaries -> transactions)
-        for ((parentSummaryId, parentTxIds) in summary.content.parents) {
+        for ([parentSummaryId, parentTxIds] in summary.content.parents) {
             val indId = "ind_${summary.id.full}_${parentSummaryId.full}"
             builder.appendLine("  \"$indId\" [shape=point];")
             builder.appendLine("  \"${summary.id.full}\" -> \"${indId}\" [color=green];")

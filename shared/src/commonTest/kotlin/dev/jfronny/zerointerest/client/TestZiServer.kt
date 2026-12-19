@@ -23,6 +23,7 @@ class TestZiServer(
     val users = mutableMapOf<RoomId, MutableStateFlow<Map<UserId, MutableStateFlow<RoomUser?>>>>()
 
     fun nextEventId() = EventId($$"$$${nextEventId++}")
+
     fun nextTimestamp() = nextTimestamp++
 
     fun getEvents(roomId: RoomId): List<ClientEvent.RoomEvent<*>> {

@@ -60,8 +60,11 @@ private val log = KotlinLogging.logger {}
 
 private sealed class LoginState {
     object Loading : LoginState()
+
     object Restoring : LoginState()
+
     object Idle : LoginState()
+
     data class Error(val message: String) : LoginState()
 }
 

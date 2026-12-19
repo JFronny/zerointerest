@@ -30,8 +30,11 @@ import kotlinx.serialization.json.Json
 @ColumnTypeConverters(ZeroInterestTypeConverters::class)
 abstract class ZeroInterestRoomDatabase : RoomDatabase() {
     abstract fun summaryTrustDao(): SummaryTrustDao
+
     abstract fun summaryHeadDao(): SummaryHeadDao
+
     abstract fun summaryDao(): SummaryDao
+
     abstract fun transactionTemplateDao(): TransactionTemplateDao
 }
 

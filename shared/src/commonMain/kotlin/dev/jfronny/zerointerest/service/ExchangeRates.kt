@@ -17,7 +17,7 @@ fun getExchangeRates(toUnit: MonetaryUnit): Map<MonetaryUnit, Double> {
         importedExchangeRates[pickedCandidate]!!
     }
     return buildMap {
-        for ((unit, rate) in importedExchangeRates) {
+        for ([unit, rate] in importedExchangeRates) {
             if (toOrigin == 0.0 || rate == 0.0) continue
             put(unit, toOrigin / rate)
             val symbol = importedCurrencyToSymbol[unit] ?: continue

@@ -89,6 +89,7 @@ private object SHGetKnownFolderPath {
 }
 
 private val SYMBOL_LOOKUP: SymbolLookup = SymbolLookup.loaderLookup().or(Linker.nativeLinker().defaultLookup())
+
 private fun findOrThrow(symbol: String?): MemorySegment {
     return SYMBOL_LOOKUP.find(symbol)
         .orElseThrow { UnsatisfiedLinkError("unresolved symbol: $symbol") }
@@ -104,6 +105,7 @@ private val GUID_LAYOUT: GroupLayout? = MemoryLayout.structLayout(
     C_SHORT.withName("Data3"),
     MemoryLayout.sequenceLayout(8, C_CHAR).withName("Data4"),
 ).withName("_GUID")
+
 private fun createSegmentFromString(str: String, arena: Arena): MemorySegment {
     // allocate segment (including space for terminating null)
     val segment = arena.allocate(JAVA_CHAR, str.length + 1L)
@@ -111,6 +113,7 @@ private fun createSegmentFromString(str: String, arena: Arena): MemorySegment {
     segment.copyFrom(MemorySegment.ofArray(str.toCharArray()))
     return segment
 }
+
 private fun createStringFromSegment(segment: MemorySegment): String {
     var len = 0L
     while (segment.get(JAVA_CHAR, len) != '\u0000') {

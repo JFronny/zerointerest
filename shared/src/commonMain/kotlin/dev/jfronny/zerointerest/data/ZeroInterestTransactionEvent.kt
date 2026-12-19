@@ -57,7 +57,7 @@ data class ZeroInterestTransactionEvent(
 
     fun apply(balances: MutableMap<UserId, Money>) {
         balances[sender] = (balances[sender] ?: Money.zero) - total
-        for ((receiver, amount) in receivers) {
+        for ([receiver, amount] in receivers) {
             balances[receiver] = (balances[receiver] ?: Money.zero) + amount
         }
     }

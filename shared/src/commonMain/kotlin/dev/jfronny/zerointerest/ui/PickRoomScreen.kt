@@ -67,6 +67,7 @@ fun PickRoomScreen(onPick: (RoomId) -> Unit, openSettings: () -> Unit) {
     val [favoriteRooms, otherRooms] = remember(rooms, favorites) {
         val roomSet = rooms ?: persistentSetOf()
         val favoriteIds = favorites.toSet()
+
         fun Sequence<Room>.prep() = filterNot { it.hasBeenReplaced }
             .sortedWith(
                 compareBy(

@@ -22,7 +22,7 @@ tasks {
         group = "verification"
         inputs.files(inputFiles)
         outputs.dir(outputDir)
-        mainClass.set("com.pinterest.ktlint.Main")
+        mainClass.set("io.github.ktlint.core.Main")
         classpath = ktlintConfig
         args = listOf("--editorconfig=$editorconfig", "src/**/*.kt")
         jvmArgs = listOf("--add-opens", "java.base/java.lang=ALL-UNNAMED")
@@ -34,7 +34,7 @@ tasks {
         mustRunAfter(ktlintRun) // in CI, we actually want ktlintRun to cause failures with unformatted code
         inputs.files(inputFiles)
         outputs.dir(outputDir)
-        mainClass.set("com.pinterest.ktlint.Main")
+        mainClass.set("io.github.ktlint.core.Main")
         classpath = ktlintConfig
         args = listOf("--editorconfig=$editorconfig", "-F", "src/**/*.kt")
         jvmArgs = listOf("--add-opens", "java.base/java.lang=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow")

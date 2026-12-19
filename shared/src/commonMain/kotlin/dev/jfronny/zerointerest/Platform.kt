@@ -19,11 +19,15 @@ interface Platform {
     val name: String
 
     suspend fun getRepositoriesModule(): RepositoriesModule
+
     suspend fun getMediaStoreModule(): MediaStoreModule
+
     fun getHttpClientEngine(): HttpClientEngine
+
     fun createDataStore(): DataStore<Preferences>
 
     fun zerointerestDatabaseBuilder(): RoomDatabase.Builder<ZeroInterestRoomDatabase>
+
     fun handleZerointerestDatabase(db: ZeroInterestDatabase) {}
 }
 
@@ -31,7 +35,9 @@ expect fun Scope.getPlatform(): Platform
 
 @Composable
 expect fun getPlatformTheme(darkTheme: Boolean): ColorScheme?
+
 expect fun addShutdownHook(block: () -> Unit)
+
 expect fun createSQLiteDriver(): SQLiteDriver
 
 expect suspend fun SQLiteConnection.execSQL(sql: String)

@@ -71,6 +71,7 @@ fun createAppMatrixModule() = module {
 class SuspendLazy<T>(private val block: suspend () -> T) {
     private val mutex = Mutex()
     private var value: T? = null
+
     suspend fun get(): T {
         val v = value
         if (v != null) return v

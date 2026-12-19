@@ -48,9 +48,13 @@ private val log = KotlinLogging.logger {}
 
 class WebPlatform : Platform {
     override val name: String = "Web"
+
     override suspend fun getRepositoriesModule(): RepositoriesModule = RepositoriesModule.indexedDB()
+
     override suspend fun getMediaStoreModule(): MediaStoreModule = MediaStoreModule.indexedDB()
+
     override fun getHttpClientEngine(): HttpClientEngine = Js.create {}
+
     override fun createDataStore(): DataStore<Preferences> {
         return PreferenceDataStoreFactory.create(
             WebLocalStorage(
@@ -88,6 +92,7 @@ actual fun addShutdownHook(block: () -> Unit) {
 fun launch(block: suspend () -> Unit) {
     block.startCoroutine(object : Continuation<Unit> {
         override val context: CoroutineContext get() = EmptyCoroutineContext
+
         override fun resumeWith(result: Result<Unit>) {
             result.onFailure {
                 log.error(it) { "Coroutine failed" }

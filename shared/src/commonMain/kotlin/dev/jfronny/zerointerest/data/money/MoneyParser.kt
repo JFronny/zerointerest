@@ -169,6 +169,7 @@ class MoneyParser(
     }
 
     private var consumedUnit: Map.Entry<MonetaryUnit, Double>? = null
+
     private fun maybeConsumeUnit(): Boolean {
         skipWhitespace()
         if (current >= input.length || input[current] in symbols) return false
@@ -193,7 +194,9 @@ class MoneyParser(
 
     companion object {
         val symbols = setOf('+', '*', '/', '(', ')') // See also ConvertExchangeRatesTask.bannedSymbols
+
         fun parse(input: String, unit: MonetaryUnit) = MoneyParser(input, unit).parse()
+
         fun parse(input: String, targetUnit: MonetaryUnit, exchangeRates: Map<MonetaryUnit, Double>) = MoneyParser(input, targetUnit, exchangeRates).parse()
     }
 

@@ -37,6 +37,7 @@ sealed interface UserUI {
         @Composable fun Name() {
             Text(name)
         }
+
         val name: String
 
         @Composable

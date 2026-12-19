@@ -26,13 +26,18 @@ value class Money(val amount: Long) : Comparable<Money> {
     fun format(unit: MonetaryUnit): String = "$this $unit"
 
     operator fun plus(other: Money) = Money(amount + other.amount)
+
     operator fun minus(other: Money) = Money(amount - other.amount)
+
     operator fun unaryMinus() = Money(-amount)
+
     override fun compareTo(other: Money): Int = amount.compareTo(other.amount)
 
     object Serializer : KSerializer<Money> {
         override val descriptor = Long.serializer().descriptor
+
         override fun deserialize(decoder: Decoder) = Money(decoder.decodeLong())
+
         override fun serialize(encoder: Encoder, value: Money) = encoder.encodeLong(value.amount)
     }
 
@@ -40,6 +45,7 @@ value class Money(val amount: Long) : Comparable<Money> {
         val zero = Money(0)
 
         fun parse(input: String, unit: MonetaryUnit) = MoneyParser.parse(input, unit).toMoney()
+
         fun parse(input: String, targetUnit: MonetaryUnit, exchangeRates: Map<MonetaryUnit, Double>) = MoneyParser.parse(input, targetUnit, exchangeRates).toMoney()
     }
 }

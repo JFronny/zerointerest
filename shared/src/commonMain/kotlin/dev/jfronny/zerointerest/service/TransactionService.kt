@@ -122,6 +122,7 @@ class TransactionService(
     )
 
     class FailedPrepareSummaryException(cause: Throwable) : Exception("Failed to prepare summary", cause)
+
     class FailedSendMessageException(message: String = "Failed to send message", cause: Throwable? = null) : Exception(message, cause)
 
     /**

@@ -53,7 +53,7 @@ suspend fun ZiClient.computeMergedSummary(
         val event = summaryGraph[id] ?: return emptySet() // Should be in graph if we visited it
 
         val myHistory = mutableSetOf<EventId>()
-        for ((parentId, txs) in event.parents) {
+        for ([parentId, txs] in event.parents) {
             myHistory.addAll(txs)
             myHistory.addAll(getHistory(parentId))
         }

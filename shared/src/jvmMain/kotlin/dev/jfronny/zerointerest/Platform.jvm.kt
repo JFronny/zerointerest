@@ -24,9 +24,13 @@ import org.koin.core.scope.Scope
 
 class JVMPlatform : AbstractPlatform(OS.stateDir.toOkioPath()) {
     override val name: String = "Desktop (${OS.type.displayName})"
+
     override fun getHttpClientEngine() = Java.create {}
+
     override fun trixnityDatabaseBuilder() = Room.databaseBuilder<TrixnityRoomDatabase>(stateDir.resolve(TRIXNITY_NAME).toNioPath().absolutePathString())
+
     override fun zerointerestDatabaseBuilder() = Room.databaseBuilder<ZeroInterestRoomDatabase>(stateDir.resolve(ZEROINTEREST_NAME).toNioPath().absolutePathString())
+
     override fun createDataStore(): DataStore<Preferences> = createDataStore {
         stateDir.resolve(DATASTORE_NAME)
     }
@@ -36,6 +40,7 @@ actual fun Scope.getPlatform(): Platform = JVMPlatform()
 
 @Composable
 actual fun getPlatformTheme(darkTheme: Boolean): ColorScheme? = null
+
 actual fun addShutdownHook(block: () -> Unit) = Runtime.getRuntime().addShutdownHook(Thread(block))
 
 @Composable

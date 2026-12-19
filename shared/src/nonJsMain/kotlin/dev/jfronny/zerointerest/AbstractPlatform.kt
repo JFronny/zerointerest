@@ -15,6 +15,7 @@ import okio.Path
 abstract class AbstractPlatform(val stateDir: Path) : Platform {
 
     final override suspend fun getRepositoriesModule(): RepositoriesModule = RepositoriesModule.room(trixnityDatabaseBuilder().setDriver(BundledSQLiteDriver()))
+
     final override suspend fun getMediaStoreModule(): MediaStoreModule = MediaStoreModule.okio(stateDir.resolve("media"))
 
     abstract fun trixnityDatabaseBuilder(): RoomDatabase.Builder<TrixnityRoomDatabase>

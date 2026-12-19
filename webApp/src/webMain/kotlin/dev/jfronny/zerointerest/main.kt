@@ -2,7 +2,6 @@
 
 package dev.jfronny.zerointerest
 
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
 import com.github.terrakok.navigation3.browser.HierarchicalBrowserNavigation
 import com.github.terrakok.navigation3.browser.buildBrowserHistoryFragment
@@ -13,9 +12,6 @@ import dev.jfronny.zerointerest.util.KoinLogWrangler
 import dev.jfronny.zerointerest.util.LognityWrangler
 import dev.jfronny.zerointerest.util.rememberNavigator
 import js.string.JsStrings.toKotlinString
-import kotlin.js.ExperimentalWasmJsInterop
-import kotlin.js.JsModule
-import kotlin.js.toJsString
 import org.koin.compose.KoinApplication
 import org.koin.dsl.koinConfiguration
 import org.koin.dsl.module
@@ -30,9 +26,10 @@ external object JsJodaTimeZoneModule
 
 private val jsJodaTz = JsJodaTimeZoneModule
 
-@OptIn(ExperimentalComposeUiApi::class, ExperimentalWasmJsInterop::class)
+@OptIn(ExperimentalWasmJsInterop::class)
 fun main() {
     val params = URLSearchParams(window.location.search)
+
     operator fun URLSearchParams.get(name: String): String? = get(name.toJsString())?.toKotlinString()
 
     if (params.size != 0) {

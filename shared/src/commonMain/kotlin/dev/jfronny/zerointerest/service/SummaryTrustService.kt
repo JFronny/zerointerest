@@ -87,7 +87,9 @@ class SummaryTrustService(
 
     sealed interface Summary {
         data class Untrusted(val roomId: RoomId, val messageId: EventId, val content: ZeroInterestSummaryEvent) : Summary
+
         object Empty : Summary
+
         data class Trusted(val event: ZeroInterestSummaryEvent, val isMerge: Boolean) : Summary
     }
 
@@ -155,7 +157,7 @@ class SummaryTrustService(
 
         log.info { "3. Otherwise, if the summary event has no trusted parents, it is rejected." }
         val trustedParents = mutableMapOf<EventId, Set<EventId>>()
-        for ((summaryId, transactionIds) in content.parents) {
+        for ([summaryId, transactionIds] in content.parents) {
             val summary = summaries[summaryId] ?: continue
             val trust = checkTrusted(roomId, summaryId, summary.ts, summary.value)
             if (trust == TrustState.TRUSTED) {
@@ -168,7 +170,7 @@ class SummaryTrustService(
         }
 
         log.info { "4. Otherwise, if the sum of transactions from a parent does not result in the balances, the event is rejected." }
-        for ((parentId, transactionIds) in content.parents) {
+        for ([parentId, transactionIds] in content.parents) {
             val balances = summaries[parentId]?.value?.balances ?: continue
             val computedBalances = balances.toMutableMap()
             for (transactionId in transactionIds) {
@@ -179,7 +181,7 @@ class SummaryTrustService(
         }
 
         log.info { "5. Otherwise, if a common ancestor exists between two parents, and the following transactions differ between them, the event is rejected." }
-        for ((summaryId1, summaryId2) in content.parents.keys.toList().combinations()) {
+        for ([summaryId1, summaryId2] in content.parents.keys.toList().combinations()) {
             val summary1 = summaries[summaryId1]?.value ?: continue
             val summary2 = summaries[summaryId2]?.value ?: continue
             // Only checks for direct ancestors. Not technically correct, but good enough for now.
@@ -191,7 +193,7 @@ class SummaryTrustService(
         }
 
         log.info { "6. Otherwise, if transactions that are not between the summaries temporally are referenced, the event is rejected." }
-        for ((summaryId, transactionIds) in content.parents) {
+        for ([summaryId, transactionIds] in content.parents) {
             val summary = summaries[summaryId] ?: continue
             for (transactionId in transactionIds) {
                 val transaction = transactions[transactionId] ?: continue

@@ -26,7 +26,6 @@ import dev.jfronny.zerointerest.ui.component.TransactionLauncher
 import dev.jfronny.zerointerest.util.buildPersistentHashMap
 import kotlin.random.Random
 import kotlin.time.Clock
-import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentMapOf
@@ -215,7 +214,6 @@ class CreateTransactionViewModel(
         checkForModifications()
     }
 
-    @OptIn(ExperimentalUuidApi::class)
     fun saveAsTemplate(onDone: () -> Unit) {
         viewModelScope.launch {
             val currentState = _state.value

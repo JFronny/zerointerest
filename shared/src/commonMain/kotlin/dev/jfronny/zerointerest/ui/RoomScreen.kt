@@ -449,7 +449,7 @@ private fun BalancesTab(
             // TODO this might not perform well with many users
             //     consider that after it becomes a problem.
             val uiBalances = balances.entries
-                .map { (k, v) -> v to userUI.component(k) }
+                .map { [k, v] -> v to userUI.component(k) }
                 .sortedBy { it.second.name }
             LazyColumn(modifier = Modifier.fillMaxWidth()) {
                 if (summary.isMerge && debugHints) {
@@ -466,7 +466,7 @@ private fun BalancesTab(
                         }
                     }
                 }
-                items(uiBalances) { (balance, ui) ->
+                items(uiBalances) { [balance, ui] ->
                     val color = when {
                         balance.amount > 0 -> MaterialTheme.colorScheme.error
                         else -> MaterialTheme.colorScheme.primary
@@ -683,7 +683,7 @@ private fun TransactionsTabContent(
                 items(
                     items = transactionEvents,
                     key = { it.first.full },
-                ) { (eventId, transaction) ->
+                ) { [eventId, transaction] ->
                     TransactionTabItem(
                         transaction = transaction,
                         included = includedTransactions?.let { it[eventId]?.isNotEmpty() == true },

@@ -323,7 +323,7 @@ fun TransactionDetailsContent(
                         ) {
                             Column {
                                 val recipientsList = event.content.receivers.entries.toList()
-                                recipientsList.forEachIndexed { index, (userId, amount) ->
+                                recipientsList.forEachIndexed { index, [userId, amount] ->
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()

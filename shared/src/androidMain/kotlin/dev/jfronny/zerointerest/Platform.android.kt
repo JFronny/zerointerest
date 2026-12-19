@@ -36,8 +36,11 @@ class AndroidPlatform(private val context: Context) : AbstractPlatform(context.d
     }
 
     override val name: String = "Android"
+
     override fun trixnityDatabaseBuilder() = Room.databaseBuilder(context, TrixnityRoomDatabase::class.java, TRIXNITY_NAME)
+
     override fun zerointerestDatabaseBuilder() = Room.databaseBuilder(context, ZeroInterestRoomDatabase::class.java, ZEROINTEREST_NAME)
+
     override fun createDataStore(): DataStore<Preferences> = createDataStore {
         context.filesDir.resolve(DATASTORE_NAME).toOkioPath()
     }

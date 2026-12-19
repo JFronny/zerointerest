@@ -52,7 +52,7 @@ class TestZiClient(
         }
 
         // Push queued to server
-        queuedMessages.forEach { (txId, content) ->
+        queuedMessages.forEach { [txId, content] ->
             val eventId = server.nextEventId()
             sentMessages[txId] = eventId
             val event = ClientEvent.RoomEvent.MessageEvent(
@@ -66,8 +66,8 @@ class TestZiClient(
         }
         queuedMessages.clear()
 
-        queuedStateEvents.forEach { (txId, pair) ->
-            val (content, stateKey) = pair
+        queuedStateEvents.forEach { [txId, pair] ->
+            val [content, stateKey] = pair
             val eventId = server.nextEventId()
             sentMessages[txId] = eventId
             val roomId = localEventHistory.lastOrNull()?.first ?: RoomId("!test:example.com")

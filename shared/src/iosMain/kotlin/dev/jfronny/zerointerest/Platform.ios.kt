@@ -32,7 +32,9 @@ import platform.posix.atexit
 
 class IOSPlatform : AbstractPlatform(documentDirectory().toPath()) {
     override val name: String = UIDevice.currentDevice.systemName()
+
     override fun trixnityDatabaseBuilder() = Room.databaseBuilder<TrixnityRoomDatabase>("${documentDirectory()}/$TRIXNITY_NAME")
+
     override fun zerointerestDatabaseBuilder() = Room.databaseBuilder<ZeroInterestRoomDatabase>("${documentDirectory()}/$ZEROINTEREST_NAME")
 
     @OptIn(ExperimentalForeignApi::class)
@@ -61,10 +63,12 @@ private fun documentDirectory(): String {
     )
     return requireNotNull(documentDirectory?.path)
 }
+
 actual fun Scope.getPlatform(): Platform = IOSPlatform()
 
 @Composable
 actual fun getPlatformTheme(darkTheme: Boolean): ColorScheme? = null
+
 private val shutdownHooks = mutableListOf<() -> Unit>()
 
 private fun onExit() {

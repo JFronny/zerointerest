@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.map
 @OptIn(ExperimentalCoroutinesApi::class)
 fun ZiClient.getActive(roomId: RoomId, trustService: SummaryTrustService): Flow<Map<UserId, RoomUser?>> {
     return getUsers(roomId).combine(trustService.getSummary(roomId)) { users, summary ->
-        val userFlows = users.map { (id, userFlow) ->
+        val userFlows = users.map { [id, userFlow] ->
             userFlow.map { user ->
                 val isActive = if (user == null || summary == null) {
                     true

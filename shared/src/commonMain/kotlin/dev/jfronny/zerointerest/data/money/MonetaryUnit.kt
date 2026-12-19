@@ -26,7 +26,9 @@ value class MonetaryUnit(val code: String) {
 
     object Serializer : KSerializer<MonetaryUnit> {
         override val descriptor = String.serializer().descriptor
+
         override fun deserialize(decoder: Decoder) = MonetaryUnit(decoder.decodeString())
+
         override fun serialize(encoder: Encoder, value: MonetaryUnit) = encoder.encodeString(value.code)
     }
 }
