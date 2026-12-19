@@ -32,6 +32,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,9 +58,14 @@ import dev.jfronny.zerointerest.ui.component.IconSize
 import dev.jfronny.zerointerest.ui.component.PreviewUserUI
 import dev.jfronny.zerointerest.ui.component.UnsupportedRoomProtocolContent
 import dev.jfronny.zerointerest.ui.component.UserUI
+import dev.jfronny.zerointerest.ui.theme.AppTheme
+import dev.jfronny.zerointerest.util.rx
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
@@ -71,29 +77,47 @@ fun TransactionDetailsScreen(
     transactionId: EventId,
     onBack: () -> Unit,
 ) {
-    val event by remember(roomId, transactionId) {
-        client.client.room.getTimelineEvent(roomId, transactionId) {
-            fetchTimeout = 5.seconds
-            allowReplaceContent = false
+    val eventState by produceState<TransactionDetailsUiState>(
+        initialValue = TransactionDetailsUiState.Loading,
+        roomId,
+        transactionId,
+    ) {
+        val timelineEvent = withTimeoutOrNull(6.seconds) {
+            client.client.room.getTimelineEvent(roomId, transactionId) {
+                fetchTimeout = 5.seconds
+                allowReplaceContent = false
+            }.filterNotNull().first()
         }
-    }.collectAsState(null)
+        value = if (timelineEvent == null) {
+            TransactionDetailsUiState.NotFound
+        } else {
+            val content = timelineEvent.content?.getOrNull() as? ZeroInterestTransactionEvent
+            if (content == null) {
+                TransactionDetailsUiState.NotFound
+            } else {
+                TransactionDetailsUiState.Loaded(
+                    content = content,
+                    sender = timelineEvent.sender,
+                    timestamp = timelineEvent.originTimestamp,
+                    includedInSummary = null,
+                )
+            }
+        }
+    }
     val trust = koinInject<SummaryTrustService>()
-    val includedFlow = remember(roomId, transactionId) {
+    val included by remember(roomId, transactionId) {
         flow {
             emit(trust.getSummariesReferencingTransactions(roomId, setOf(transactionId)))
         }
-    }
-    val included by includedFlow.collectAsState(null)
+    }.collectAsState(null)
     val userUI = UserUI(client.client, roomId)
-    val rxroomConfig by client.getRoomConfigFlow(roomId).collectAsState(ZiConfigStateEvent.Unknown)
-    val roomConfig = rxroomConfig
-    val includedInSummary = included?.let { it[transactionId]?.isNotEmpty() == true }
-    val eventx = event?.let {
-        TransactionDetailsEvent(
-            it.content?.getOrNull() as? ZeroInterestTransactionEvent ?: return@let null,
-            it.sender,
-            it.originTimestamp,
+    val roomConfig = client.getRoomConfigFlow(roomId).collectAsState(ZiConfigStateEvent.Unknown).rx
+    val state = when (val current = eventState) {
+        is TransactionDetailsUiState.Loaded -> current.copy(
+            includedInSummary = included?.let { it[transactionId]?.isNotEmpty() == true },
         )
+
+        else -> current
     }
 
     when (roomConfig) {
@@ -133,23 +157,32 @@ fun TransactionDetailsScreen(
 
         is ZiConfigStateEvent.Acceptable -> {
             TransactionDetailsContent(
-                eventx,
-                includedInSummary,
-                userUI,
-                roomConfig.currency,
-                onBack,
+                state = state,
+                userUI = userUI,
+                monetaryUnit = roomConfig.currency,
+                onBack = onBack,
             )
         }
     }
 }
 
-data class TransactionDetailsEvent(val content: ZeroInterestTransactionEvent, val sender: UserId, val timestamp: Long)
+sealed interface TransactionDetailsUiState {
+    object Loading : TransactionDetailsUiState
+
+    object NotFound : TransactionDetailsUiState
+
+    data class Loaded(
+        val content: ZeroInterestTransactionEvent,
+        val sender: UserId,
+        val timestamp: Long,
+        val includedInSummary: Boolean?,
+    ) : TransactionDetailsUiState
+}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun TransactionDetailsContent(
-    event: TransactionDetailsEvent?,
-    includedInSummary: Boolean?,
+    state: TransactionDetailsUiState,
     userUI: UserUI,
     monetaryUnit: MonetaryUnit,
     onBack: () -> Unit,
@@ -164,186 +197,213 @@ fun TransactionDetailsContent(
             )
         },
     ) { padding ->
-        if (event == null) {
-            Box(
-                modifier = Modifier.fillMaxSize().padding(padding),
-                contentAlignment = Alignment.Center,
-            ) {
-                LoadingIndicator(Modifier.size(128.dp))
-            }
-        } else {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                LazyColumn(
-                    modifier = Modifier
-                        .widthIn(max = 800.dp)
-                        .fillMaxSize()
-                        .padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+        when (state) {
+            TransactionDetailsUiState.Loading -> {
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    if (includedInSummary == false) {
-                        item {
-                            Card(
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                                ),
-                                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(16.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Icon(
-                                        Icons.Default.Warning,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(24.dp),
-                                    )
-                                    Spacer(Modifier.width(16.dp))
-                                    Text(
-                                        stringResource(Res.string.not_included_in_summary),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        fontWeight = FontWeight.Medium,
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    LoadingIndicator(Modifier.size(128.dp))
+                }
+            }
 
-                    item {
-                        val descText = if (event.content.description == ZeroInterestTransactionEvent.PAYMENT_DESCRIPTION) stringResource(Res.string.payment) else event.content.description
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 16.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Text(
-                                text = event.content.total.format(monetaryUnit),
-                                style = MaterialTheme.typography.displayMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                text = descText,
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+            TransactionDetailsUiState.NotFound -> {
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(Res.string.transaction_not_found),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
 
-                    item {
-                        ElevatedCard(
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        Icons.Default.Schedule,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(20.dp),
-                                    )
-                                    Spacer(Modifier.width(12.dp))
-                                    Column {
-                                        Text(
-                                            stringResource(Res.string.timestamp),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                        Text(
-                                            text = Instant.fromEpochMilliseconds(event.timestamp).formatLocalized(),
-                                            style = MaterialTheme.typography.bodyLarge,
-                                        )
-                                    }
-                                }
+            is TransactionDetailsUiState.Loaded -> TransactionDetailsLoadedContent(
+                event = state,
+                includedInSummary = state.includedInSummary,
+                userUI = userUI,
+                monetaryUnit = monetaryUnit,
+                modifier = Modifier.padding(padding),
+            )
+        }
+    }
+}
 
-                                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        Icons.Default.Person,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(20.dp),
-                                    )
-                                    Spacer(Modifier.width(12.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            stringResource(Res.string.entered_by),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                        Spacer(Modifier.height(4.dp))
-                                        userUI(event.sender, iconSize = IconSize.Small)
-                                    }
-                                }
-
-                                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        Icons.Default.Payments,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(20.dp),
-                                    )
-                                    Spacer(Modifier.width(12.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            stringResource(Res.string.lender),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                        Spacer(Modifier.height(4.dp))
-                                        userUI(event.content.sender, iconSize = IconSize.Small)
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    item {
-                        Spacer(Modifier.height(8.dp))
+@Composable
+private fun TransactionDetailsLoadedContent(
+    event: TransactionDetailsUiState.Loaded,
+    includedInSummary: Boolean?,
+    userUI: UserUI,
+    monetaryUnit: MonetaryUnit,
+    modifier: Modifier = Modifier,
+) = Box(
+    modifier = modifier.fillMaxSize(),
+    contentAlignment = Alignment.TopCenter,
+) {
+    LazyColumn(
+        modifier = Modifier
+            .widthIn(max = 800.dp)
+            .fillMaxSize()
+            .padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        if (includedInSummary == false) {
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    ),
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            Icons.Default.Warning,
+                            contentDescription = null,
+                            modifier = Modifier.size(24.dp),
+                        )
+                        Spacer(Modifier.width(16.dp))
                         Text(
-                            stringResource(Res.string.recipients),
-                            style = MaterialTheme.typography.titleLarge,
-                            modifier = Modifier.padding(horizontal = 8.dp),
+                            stringResource(Res.string.not_included_in_summary),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium,
                         )
                     }
+                }
+            }
+        }
 
-                    item {
-                        ElevatedCard(
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+        item {
+            val descText = if (event.content.description == ZeroInterestTransactionEvent.PAYMENT_DESCRIPTION) stringResource(Res.string.payment) else event.content.description
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = event.content.total.format(monetaryUnit),
+                    style = MaterialTheme.typography.displayMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold,
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = descText,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        item {
+            ElevatedCard(
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Default.Schedule,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                stringResource(Res.string.timestamp),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = Instant.fromEpochMilliseconds(event.timestamp).formatLocalized(),
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                        }
+                    }
+
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Default.Person,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                stringResource(Res.string.entered_by),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            userUI(event.sender, iconSize = IconSize.Small)
+                        }
+                    }
+
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Default.Payments,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                stringResource(Res.string.lender),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            userUI(event.content.sender, iconSize = IconSize.Small)
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(Res.string.recipients),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(horizontal = 8.dp),
+            )
+        }
+
+        item {
+            ElevatedCard(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+            ) {
+                Column {
+                    val recipientsList = event.content.receivers.entries.toList()
+                    recipientsList.forEachIndexed { index, [userId, amount] ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Column {
-                                val recipientsList = event.content.receivers.entries.toList()
-                                recipientsList.forEachIndexed { index, [userId, amount] ->
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(16.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Box(modifier = Modifier.weight(1f)) {
-                                            userUI(userId)
-                                        }
-                                        Text(
-                                            text = amount.format(monetaryUnit),
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            fontWeight = FontWeight.Medium,
-                                        )
-                                    }
-                                    if (index < recipientsList.size - 1) {
-                                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                                    }
-                                }
+                            Box(modifier = Modifier.weight(1f)) {
+                                userUI(userId)
                             }
+                            Text(
+                                text = amount.format(monetaryUnit),
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.Medium,
+                            )
+                        }
+                        if (index < recipientsList.size - 1) {
+                            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                         }
                     }
                 }
@@ -354,10 +414,10 @@ fun TransactionDetailsContent(
 
 @Preview
 @Composable
-fun TransactionDetailsScreenPreview() {
+fun TransactionDetailsScreenPreview() = AppTheme {
     TransactionDetailsContent(
-        event = TransactionDetailsEvent(
-            ZeroInterestTransactionEvent(
+        state = TransactionDetailsUiState.Loaded(
+            content = ZeroInterestTransactionEvent(
                 ZeroInterestTransactionEvent.PAYMENT_DESCRIPTION,
                 UserId("alice", "example.com"),
                 mapOf(
@@ -365,10 +425,10 @@ fun TransactionDetailsScreenPreview() {
                     UserId("charlie", "example.com") to 50L.toMoney(),
                 ),
             ),
-            UserId("alice", "example.com"),
-            1779611380000L,
+            sender = UserId("alice", "example.com"),
+            timestamp = 1779611380000L,
+            includedInSummary = false,
         ),
-        includedInSummary = false,
         userUI = PreviewUserUI,
         monetaryUnit = MonetaryUnit.default,
         onBack = {},
