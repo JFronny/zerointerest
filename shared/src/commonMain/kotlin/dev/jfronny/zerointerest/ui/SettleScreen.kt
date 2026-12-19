@@ -102,7 +102,25 @@ fun SettleScreen(
     }
 
     when (roomConfig) {
-        is ZiConfigStateEvent.Newer, ZiConfigStateEvent.Unknown -> {
+        ZiConfigStateEvent.Unknown -> {
+            Scaffold(
+                topBar = {
+                    TopAppBar(
+                        title = { Text(stringResource(Res.string.settle_up)) },
+                        navigationIcon = { BackButton(onBack = onBack) },
+                    )
+                },
+            ) { padding ->
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator()
+                }
+            }
+        }
+
+        is ZiConfigStateEvent.Newer -> {
             Scaffold(
                 topBar = {
                     TopAppBar(
@@ -123,6 +141,7 @@ fun SettleScreen(
                 acceptAll = ::acceptAll,
                 accept = ::accept,
                 onBack = onBack,
+                isLoading = summaryState == null,
                 remainingTransactions = remainingTransactions,
                 monetaryUnit = roomConfig.currency,
                 userUI = userUI,
@@ -138,6 +157,7 @@ private fun SettleContent(
     onBack: () -> Unit,
     acceptAll: () -> Unit,
     accept: (ZeroInterestTransactionEvent) -> Unit,
+    isLoading: Boolean,
     remainingTransactions: ImmutableList<ZeroInterestTransactionEvent>,
     monetaryUnit: MonetaryUnit,
     userUI: UserUI,
@@ -172,7 +192,7 @@ private fun SettleContent(
             )
         },
         floatingActionButton = {
-            if (remainingTransactions.isNotEmpty()) {
+            if (!isLoading && remainingTransactions.isNotEmpty()) {
                 ExtendedFloatingActionButton(
                     onClick = {
                         if (remainingTransactions.size < 2) {
@@ -190,7 +210,11 @@ private fun SettleContent(
         ErrorDialog(launcherState, onDismiss = onDismissError)
 
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            if (remainingTransactions.isEmpty()) {
+            if (isLoading) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+            } else if (remainingTransactions.isEmpty()) {
                 Text(
                     text = stringResource(Res.string.no_debts),
                     modifier = Modifier.align(Alignment.Center),
@@ -238,6 +262,7 @@ private fun SettleScreenPreview() = AppTheme {
         onBack = {},
         acceptAll = {},
         accept = {},
+        isLoading = false,
         remainingTransactions = persistentListOf(
             ZeroInterestTransactionEvent(
                 ZeroInterestTransactionEvent.PAYMENT_DESCRIPTION,
@@ -259,6 +284,7 @@ private fun SettleScreenPreviewError() = AppTheme {
         onBack = {},
         acceptAll = {},
         accept = {},
+        isLoading = false,
         remainingTransactions = persistentListOf(
             ZeroInterestTransactionEvent(
                 ZeroInterestTransactionEvent.PAYMENT_DESCRIPTION,
