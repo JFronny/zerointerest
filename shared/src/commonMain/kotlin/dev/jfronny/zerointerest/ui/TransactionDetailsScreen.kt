@@ -63,6 +63,7 @@ import kotlinx.coroutines.flow.flow
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun TransactionDetailsScreen(
     client: MatrixZiClient,
@@ -96,7 +97,25 @@ fun TransactionDetailsScreen(
     }
 
     when (roomConfig) {
-        is ZiConfigStateEvent.Newer, ZiConfigStateEvent.Unknown -> {
+        ZiConfigStateEvent.Unknown -> {
+            Scaffold(
+                topBar = {
+                    TopAppBar(
+                        title = { Text(stringResource(Res.string.transaction_details)) },
+                        navigationIcon = { BackButton(onBack = onBack) },
+                    )
+                },
+            ) { padding ->
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    LoadingIndicator(Modifier.size(128.dp))
+                }
+            }
+        }
+
+        is ZiConfigStateEvent.Newer -> {
             Scaffold(
                 topBar = {
                     TopAppBar(
