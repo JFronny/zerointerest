@@ -60,7 +60,7 @@ class ZeroInterestDatabase(val db: ZeroInterestRoomDatabase) {
                 SummaryEntity(room.full, eventId.full, it.full)
             },
         )
-        event.parents.values.firstOrNull()?.let { transactions ->
+        event.parents.values.flatten().distinct().let { transactions ->
             db.summaryDao().insertTransactions(
                 transactions.map {
                     SummaryTransactionEntity(room.full, eventId.full, it.full)

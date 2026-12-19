@@ -84,10 +84,10 @@ interface SummaryDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertTransactions(entities: List<SummaryTransactionEntity>)
 
-    @Query("SELECT parentId FROM SummaryEntity WHERE roomId = :roomId AND summaryId = :summaryId")
+    @Query("SELECT DISTINCT parentId FROM SummaryEntity WHERE roomId = :roomId AND summaryId = :summaryId")
     suspend fun getParents(roomId: String, summaryId: String): List<String>
 
-    @Query("SELECT transactionId FROM SummaryTransactionEntity WHERE roomId = :roomId AND summaryId IN (:summaryIds)")
+    @Query("SELECT DISTINCT transactionId FROM SummaryTransactionEntity WHERE roomId = :roomId AND summaryId IN (:summaryIds)")
     suspend fun getTransactions(roomId: String, summaryIds: List<String>): List<String>
 
     @Query("SELECT * FROM SummaryTransactionEntity WHERE roomId = :roomId AND transactionId IN (:transactionIds)")
