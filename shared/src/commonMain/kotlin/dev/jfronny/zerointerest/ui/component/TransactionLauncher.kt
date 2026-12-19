@@ -17,6 +17,7 @@ import dev.jfronny.zerointerest.service.client.ZiClient
 import dev.jfronny.zerointerest.shared.generated.resources.*
 import dev.jfronny.zerointerest.ui.theme.AppTheme
 import io.github.oshai.kotlinlogging.KotlinLogging
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
@@ -45,18 +46,20 @@ class TransactionLauncher(
         if (isRunning) return
         isRunning = true
         scope.launch {
-            if (client.offline) {
-                error = getString(Res.string.device_offline)
-                isRunning = false
-                return@launch
-            }
-
-            error = null
             try {
-                block()
-            } catch (e: Exception) {
-                error = logAndLocalize(e)
-                return@launch
+                if (client.offline) {
+                    error = getString(Res.string.device_offline)
+                    return@launch
+                }
+
+                error = null
+                try {
+                    block()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    error = logAndLocalize(e)
+                }
             } finally {
                 isRunning = false
             }
